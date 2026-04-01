@@ -1,0 +1,136 @@
+import { useState, useRef, useCallback } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { uploadPayloadSchema } from '@lib/ingestion/schema';
+
+function useUpload() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: unknown[]) => {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error ?? 'Upload failed');
+      return json.data as { queues: number; submissions: number; questions: number };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['queues'] });
+    },
+  });
+}
+
+type UploadStatus = 'idle' | 'dragging' | 'parsing' | 'uploading' | 'success' | 'error';
+
+export default function UploadZone() {
+  const [status, setStatus] = useState<UploadStatus>('idle');
+  const [feedback, setFeedback] = useState('');
+  const upload = useUpload();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const processFile = useCallback(async (file: File) => {
+    if (!file.name.endsWith('.json')) {
+      setStatus('error');
+      setFeedback('Only .json files are accepted.');
+      return;
+    }
+
+    setStatus('parsing');
+    setFeedback('');
+
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      const parsed = uploadPayloadSchema.parse(json);
+
+      setStatus('uploading');
+      const result = await upload.mutateAsync(parsed);
+
+      setStatus('success');
+      setFeedback(
+        `Ingested ${result.submissions} submission${result.submissions !== 1 ? 's' : ''} across ${result.queues} queue${result.queues !== 1 ? 's' : ''} with ${result.questions} question${result.questions !== 1 ? 's' : ''}.`
+      );
+    } catch (err) {
+      setStatus('error');
+      if (err instanceof SyntaxError) {
+        setFeedback('Invalid JSON: ' + err.message);
+      } else if (err && typeof err === 'object' && 'issues' in err) {
+        const issues = (err as { issues: Array<{ message: string }> }).issues;
+        setFeedback('Validation error: ' + issues.map((i) => i.message).join(', '));
+      } else if (err instanceof Error) {
+        setFeedback(err.message);
+      } else {
+        setFeedback('An unexpected error occurred.');
+      }
+    }
+  }, [upload]);
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setStatus('idle');
+      const file = e.dataTransfer.files[0];
+      if (file) processFile(file);
+    },
+    [processFile]
+  );
+
+  return (
+    <div>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setStatus('dragging');
+        }}
+        onDragLeave={() => setStatus((s) => (s === 'dragging' ? 'idle' : s))}
+        onDrop={handleDrop}
+        className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-14 transition-colors ${
+          status === 'dragging'
+            ? 'border-accent bg-accent-light'
+            : 'border-warm-300 bg-white'
+        }`}
+      >
+        <p className="font-serif text-xl text-warm-800">
+          Upload JSON file
+        </p>
+        <p className="text-base text-warm-500">
+          Drag and drop or click to browse. Accepts the standard submission format.
+        </p>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={status === 'uploading' || status === 'parsing'}
+          className="mt-2 rounded-lg bg-accent px-6 py-3 text-base font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+        >
+          {status === 'uploading' ? 'Uploading...' : status === 'parsing' ? 'Parsing...' : 'Choose file'}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) processFile(file);
+            e.target.value = '';
+          }}
+        />
+      </div>
+
+      {feedback && (
+        <div
+          className={`mt-3 rounded-lg px-4 py-2.5 text-base ${
+            status === 'success'
+              ? 'bg-success-light text-success'
+              : status === 'error'
+                ? 'bg-error-light text-error'
+                : 'text-warm-500'
+          }`}
+        >
+          {feedback}
+        </div>
+      )}
+    </div>
+  );
+}

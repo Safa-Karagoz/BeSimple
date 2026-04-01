@@ -1,17 +1,19 @@
+import NavHeader from '@/components/NavHeader';
+import UploadZone from '@/components/UploadZone';
+import QueueTable from '@/components/QueueTable';
+
 export default function Dashboard() {
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mx-auto flex h-14 max-w-5xl items-center px-6">
-          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-            AI Judge
-          </h1>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-6 py-8">
-        <p className="text-zinc-500 dark:text-zinc-400">
-          Upload a JSON file to get started.
-        </p>
+    <div className="min-h-screen bg-warm-50">
+      <NavHeader />
+      <main className="mx-auto max-w-5xl space-y-10 px-6 py-10">
+        <UploadZone />
+        <section>
+          <h2 className="mb-5 font-serif text-2xl text-warm-800">
+            Queues
+          </h2>
+          <QueueTable />
+        </section>
       </main>
     </div>
   );
