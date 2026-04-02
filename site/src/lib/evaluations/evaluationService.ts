@@ -15,30 +15,29 @@ export interface EvaluationWithContext {
   createdAt: string;
 }
 
-export async function listEvaluations(queueId: string): Promise<EvaluationWithContext[]> {
-  // Get all questions for this queue
-  const { data: questions, error: qErr } = await supabase
-    .from('questions')
-    .select('id, submission_id, template_id, question_text, answer')
-    .eq('queue_id', queueId);
-
-  if (qErr) throw Object.assign(new Error(qErr.message), { statusCode: 500 });
-  if (!questions || questions.length === 0) return [];
-
-  const questionIds = questions.map((q) => q.id);
-  const questionMap = new Map(
-    questions.map((q) => [q.id, { submissionId: q.submission_id, templateId: q.template_id, questionText: q.question_text, answer: q.answer as Record<string, unknown> }])
-  );
-
-  // Get evaluations for those questions
+export async function listEvaluations(runId: string): Promise<EvaluationWithContext[]> {
+  // Get evaluations for this specific run
   const { data: evaluations, error: eErr } = await supabase
     .from('evaluations')
     .select('id, question_id, judge_id, verdict, reasoning, error, created_at')
-    .in('question_id', questionIds)
+    .eq('run_id', runId)
     .order('created_at', { ascending: false });
 
   if (eErr) throw Object.assign(new Error(eErr.message), { statusCode: 500 });
   if (!evaluations || evaluations.length === 0) return [];
+
+  // Get questions for context
+  const questionIds = [...new Set(evaluations.map((e) => e.question_id))];
+  const { data: questions, error: qErr } = await supabase
+    .from('questions')
+    .select('id, submission_id, template_id, question_text, answer')
+    .in('id', questionIds);
+
+  if (qErr) throw Object.assign(new Error(qErr.message), { statusCode: 500 });
+
+  const questionMap = new Map(
+    (questions ?? []).map((q) => [q.id, { submissionId: q.submission_id, templateId: q.template_id, questionText: q.question_text, answer: q.answer as Record<string, unknown> }])
+  );
 
   // Get judges
   const judgeIds = [...new Set(evaluations.map((e) => e.judge_id))];

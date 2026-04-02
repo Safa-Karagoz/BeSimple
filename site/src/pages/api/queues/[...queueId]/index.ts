@@ -12,7 +12,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getQueueDetail } from '@lib/queues/queueService';
 import { listAssignments, assignJudge, unassignJudge, assignJudgesToAll, clearAllAssignments } from '@lib/assignments/assignmentService';
-import { startRun, executeRun, listRuns } from '@lib/evaluations/runEvaluations';
+import { startRun, executeRun, listRunsWithVerdicts } from '@lib/evaluations/runEvaluations';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const segments = req.query.queueId;
@@ -92,7 +92,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             return res.status(201).json({ success: true, data: run });
           }
           case 'GET': {
-            const runs = await listRuns(queueId);
+            const runs = await listRunsWithVerdicts(queueId);
             return res.status(200).json({ success: true, data: runs });
           }
           default:

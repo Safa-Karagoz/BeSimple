@@ -181,3 +181,45 @@ export async function listRuns(queueId: string): Promise<EvaluationRun[]> {
 
   return (data ?? []).map((row) => rowToRun(row as Record<string, unknown>));
 }
+
+export interface RunWithVerdicts extends EvaluationRun {
+  passCount: number;
+  failCount: number;
+  inconclusiveCount: number;
+  errorCount: number;
+}
+
+export async function listRunsWithVerdicts(queueId: string): Promise<RunWithVerdicts[]> {
+  const runs = await listRuns(queueId);
+  if (runs.length === 0) return [];
+
+  const runIds = runs.slice(0, 5).map((r) => r.id);
+
+  const { data: evaluations, error } = await supabase
+    .from('evaluations')
+    .select('run_id, verdict, error')
+    .in('run_id', runIds);
+
+  if (error) throw Object.assign(new Error(error.message), { statusCode: 500 });
+
+  const verdictMap = new Map<string, { pass: number; fail: number; inconclusive: number; error: number }>();
+  for (const e of evaluations ?? []) {
+    const counts = verdictMap.get(e.run_id) ?? { pass: 0, fail: 0, inconclusive: 0, error: 0 };
+    if (e.error) counts.error++;
+    else if (e.verdict === 'pass') counts.pass++;
+    else if (e.verdict === 'fail') counts.fail++;
+    else if (e.verdict === 'inconclusive') counts.inconclusive++;
+    verdictMap.set(e.run_id, counts);
+  }
+
+  return runs.slice(0, 5).map((run) => {
+    const counts = verdictMap.get(run.id) ?? { pass: 0, fail: 0, inconclusive: 0, error: 0 };
+    return {
+      ...run,
+      passCount: counts.pass,
+      failCount: counts.fail,
+      inconclusiveCount: counts.inconclusive,
+      errorCount: counts.error,
+    };
+  });
+}

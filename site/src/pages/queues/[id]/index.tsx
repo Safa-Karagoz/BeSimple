@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { ChevronRight } from 'lucide-react';
 import NavHeader from '@/components/shared/NavHeader';
 import QueueHeader from '@/components/queues/QueueHeader';
 import TemplateAssignments from '@/components/queues/TemplateAssignments';
 import RunProgress from '@/components/queues/RunProgress';
+import RunHistory from '@/components/queues/RunHistory';
 import type { QueueDetail } from '@lib/queues/queueService';
 import type { JudgeAssignment, EvaluationRun } from '@lib/types';
 
@@ -57,6 +59,7 @@ export default function QueueDetailPage() {
   const startRun = useStartRun(queueId);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [historyCollapsed, setHistoryCollapsed] = useState(false);
 
   const assignmentList = Array.isArray(assignments) ? assignments : [];
 
@@ -101,6 +104,23 @@ export default function QueueDetailPage() {
                 onComplete={() => setIsRunning(false)}
               />
             )}
+
+            <section>
+              <button
+                type="button"
+                onClick={() => setHistoryCollapsed(!historyCollapsed)}
+                className="mb-5 flex items-baseline gap-2"
+              >
+                <h2 className="font-serif text-2xl text-warm-800">
+                  Run History
+                </h2>
+                <ChevronRight
+                  size={16}
+                  className={`relative top-[2px] text-warm-400 transition-transform duration-300 ${!historyCollapsed ? 'rotate-90' : ''}`}
+                />
+              </button>
+              <RunHistory queueId={queue.id} collapsed={historyCollapsed} />
+            </section>
 
             <section>
               <h2 className="mb-5 font-serif text-2xl text-warm-800">

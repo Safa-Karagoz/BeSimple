@@ -10,16 +10,31 @@ import ResultsFilters from '@/components/queues/ResultsFilters';
 import ResultsTable from '@/components/queues/ResultsTable';
 import { relativeTime } from '@lib/utils/formatters';
 import type { EvaluationWithContext } from '@lib/evaluations/evaluationService';
+import type { EvaluationRun } from '@lib/types';
 import type { VerdictFilterValue } from '@/components/queues/ResultsFilters';
 
-function useEvaluations(queueId: string | undefined) {
+function useRunResults(runId: string | undefined) {
   return useQuery({
-    queryKey: ['evaluations', queueId],
+    queryKey: ['run-results', runId],
     queryFn: async () => {
-      const res = await fetch(`/api/evaluations?queueId=${queueId}`);
+      const res = await fetch(`/api/evaluations/${runId}`);
       const json = await res.json();
       if (!json.success) throw new Error(json.error);
-      return json.data as EvaluationWithContext[];
+      return json.data as { run: EvaluationRun; evaluations: EvaluationWithContext[] };
+    },
+    enabled: !!runId,
+  });
+}
+
+function useLatestRunId(queueId: string | undefined) {
+  return useQuery({
+    queryKey: ['latest-run', queueId],
+    queryFn: async () => {
+      const res = await fetch(`/api/queues/${queueId}/runs`);
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      const runs = json.data as EvaluationRun[];
+      return runs.length > 0 ? runs[0].id : null;
     },
     enabled: !!queueId,
   });
@@ -27,16 +42,22 @@ function useEvaluations(queueId: string | undefined) {
 
 export default function Results() {
   const router = useRouter();
-  const { id } = router.query;
+  const { id, runId: runIdParam } = router.query;
   const queueId = typeof id === 'string' ? id : undefined;
+  const explicitRunId = typeof runIdParam === 'string' ? runIdParam : undefined;
 
-  const { data: evaluations, isLoading, error } = useEvaluations(queueId);
+  // If no runId in URL, fetch the latest
+  const { data: latestRunId } = useLatestRunId(explicitRunId ? undefined : queueId);
+  const runId = explicitRunId ?? latestRunId ?? undefined;
+
+  const { data, isLoading, error } = useRunResults(runId);
+  const evaluations = data?.evaluations;
+  const run = data?.run;
 
   const [judgeFilter, setJudgeFilter] = useState<string[]>([]);
   const [templateFilter, setTemplateFilter] = useState<string[]>([]);
   const [verdictFilter, setVerdictFilter] = useState<VerdictFilterValue[]>([]);
 
-  // Extract unique judges and templates for filter chips
   const { judges, templates } = useMemo(() => {
     if (!evaluations) return { judges: [], templates: [] };
     const judgeMap = new Map<string, string>();
@@ -51,7 +72,6 @@ export default function Results() {
     };
   }, [evaluations]);
 
-  // Client-side filtering
   const filtered = useMemo(() => {
     if (!evaluations) return [];
     return evaluations.filter((e) => {
@@ -80,12 +100,12 @@ export default function Results() {
           </Link>
           <div className="flex items-baseline justify-between">
             <h1 className="font-serif text-3xl text-warm-900">Results</h1>
-            {evaluations && evaluations.length > 0 && (
+            {evaluations && evaluations.length > 0 && run && (
               <span className="text-sm text-warm-400">
                 {filtered.length} evaluation{filtered.length !== 1 ? 's' : ''}
                 {filtered.length !== evaluations.length && ` of ${evaluations.length}`}
                 {' · ran '}
-                {relativeTime(evaluations[0].createdAt)}
+                {relativeTime(run.startedAt)}
               </span>
             )}
           </div>
