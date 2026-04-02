@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import NavHeader from '@/components/NavHeader';
-import JudgeForm from '@/components/JudgeForm';
-import JudgeTable from '@/components/JudgeTable';
+import NavHeader from '@/components/shared/NavHeader';
+import JudgeForm from '@/components/judges/JudgeForm';
+import JudgeTable from '@/components/judges/JudgeTable';
 import type { Judge } from '@lib/types';
 
 export default function Judges() {

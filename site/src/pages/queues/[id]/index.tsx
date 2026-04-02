@@ -1,5 +1,5 @@
 import { useRouter } from 'next/router';
-import NavHeader from '@/components/NavHeader';
+import NavHeader from '@/components/shared/NavHeader';
 
 export default function QueueDetail() {
   const router = useRouter();

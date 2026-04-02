@@ -1,6 +1,6 @@
-import NavHeader from '@/components/NavHeader';
-import UploadZone from '@/components/UploadZone';
-import QueueTable from '@/components/QueueTable';
+import NavHeader from '@/components/shared/NavHeader';
+import UploadZone from '@/components/queues/UploadZone';
+import QueueTable from '@/components/queues/QueueTable';
 
 export default function Dashboard() {
   return (
