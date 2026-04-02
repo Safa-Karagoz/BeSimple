@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { CheckCircle, XCircle, AlertCircle, AlertTriangle, ArrowUpDown, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { CheckCircle, XCircle, AlertCircle, AlertTriangle, ArrowUpDown, ArrowUp, ArrowDown, ChevronRight, ChevronLeft } from 'lucide-react';
 import type { EvaluationWithContext } from '@lib/evaluations/evaluationService';
 import type { Verdict } from '@lib/types';
 
@@ -95,15 +95,24 @@ function sortEvaluations(
   });
 }
 
+const PAGE_SIZE = 100;
+
 export default function ResultsTable({ evaluations }: ResultsTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [page, setPage] = useState(0);
 
   const sorted = useMemo(
     () => sortEvaluations(evaluations, sortColumn, sortDir),
     [evaluations, sortColumn, sortDir]
   );
+
+  // Reset to page 0 when evaluations or sort change
+  useEffect(() => { setPage(0); }, [evaluations, sortColumn, sortDir]);
+
+  const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
+  const paged = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   function handleSort(column: SortColumn) {
     if (sortColumn === column) {
@@ -157,7 +166,7 @@ export default function ResultsTable({ evaluations }: ResultsTableProps) {
           </tr>
         </thead>
         <tbody>
-          {sorted.map((e) => {
+          {paged.map((e) => {
             const isExpanded = expandedId === e.id;
 
             return (
@@ -229,6 +238,36 @@ export default function ResultsTable({ evaluations }: ResultsTableProps) {
           })}
         </tbody>
       </table>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between border-t border-warm-100 px-5 py-3">
+          <span className="text-sm text-warm-400">
+            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, sorted.length)} of {sorted.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 0}
+              className="inline-flex items-center gap-1 rounded-lg border border-warm-200 px-3 py-1.5 text-sm font-medium text-warm-600 transition-colors hover:bg-warm-100 disabled:opacity-40"
+            >
+              <ChevronLeft size={14} />
+              Previous
+            </button>
+            <span className="text-sm text-warm-500">
+              {page + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= totalPages - 1}
+              className="inline-flex items-center gap-1 rounded-lg border border-warm-200 px-3 py-1.5 text-sm font-medium text-warm-600 transition-colors hover:bg-warm-100 disabled:opacity-40"
+            >
+              Next
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
