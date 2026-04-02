@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
 import { ChevronDown, Check, X } from 'lucide-react';
-import { PROVIDER_MODELS, LLM_PROVIDERS } from '@lib/utils/constants';
+import { PROVIDER_MODELS, LLM_PROVIDERS, PROMPT_FIELDS, PROMPT_FIELD_LABELS } from '@lib/utils/constants';
 import type { Judge, LLMProvider } from '@lib/types';
 
 interface JudgeFormProps {
@@ -12,11 +12,24 @@ interface JudgeFormProps {
 
 export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
   const queryClient = useQueryClient();
+
   const [name, setName] = useState('');
   const [systemPrompt, setSystemPrompt] = useState('');
   const [provider, setProvider] = useState<LLMProvider>('openai');
   const [model, setModel] = useState(PROVIDER_MODELS.openai[0]);
+  const [promptFields, setPromptFields] = useState<string[]>([...PROMPT_FIELDS]);
   const [error, setError] = useState('');
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+
+  function togglePromptField(field: string) {
+    setPromptFields((prev) => {
+      if (prev.includes(field)) {
+        if (prev.length <= 1) return prev; // Keep at least one
+        return prev.filter((f) => f !== field);
+      }
+      return [...prev, field];
+    });
+  }
 
   useEffect(() => {
     if (editingJudge) {
@@ -24,17 +37,19 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
       setSystemPrompt(editingJudge.systemPrompt);
       setProvider(editingJudge.provider);
       setModel(editingJudge.model);
+      setPromptFields(editingJudge.promptFields ?? [...PROMPT_FIELDS]);
     } else {
       setName('');
       setSystemPrompt('');
       setProvider('openai');
       setModel(PROVIDER_MODELS.openai[0]);
+      setPromptFields([...PROMPT_FIELDS]);
     }
     setError('');
   }, [editingJudge]);
 
   const createMutation = useMutation({
-    mutationFn: async (body: Record<string, string>) => {
+    mutationFn: async (body: Record<string, unknown>) => {
       const res = await fetch('/api/judges', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -58,7 +73,7 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, body }: { id: string; body: Record<string, string> }) => {
+    mutationFn: async ({ id, body }: { id: string; body: Record<string, unknown> }) => {
       const res = await fetch(`/api/judges/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -88,7 +103,7 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
     e.preventDefault();
     setError('');
 
-    const body = { name, systemPrompt, provider, model };
+    const body = { name, systemPrompt, provider, model, promptFields };
 
     try {
       if (editingJudge) {
@@ -208,6 +223,44 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
                 </ListboxOptions>
               </div>
             </Listbox>
+          </div>
+        </div>
+
+        <div>
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen(!advancedOpen)}
+            className="flex items-center gap-2 text-sm font-medium text-warm-500 transition-colors hover:text-warm-700"
+          >
+            <ChevronDown size={14} className={`transition-transform duration-300 ${advancedOpen ? 'rotate-180' : ''}`} />
+            Advanced Settings
+          </button>
+          <div
+            className="grid transition-[grid-template-rows] duration-300 ease-in-out"
+            style={{ gridTemplateRows: advancedOpen ? '1fr' : '0fr' }}
+          >
+            <div className="overflow-hidden">
+              <div className="mt-3 rounded-lg border border-warm-200 bg-warm-50 p-4">
+                <p className="mb-2 text-xs text-warm-400">Choose which fields are sent to the judge in the evaluation prompt.</p>
+                <div className="flex flex-wrap gap-3">
+                  {PROMPT_FIELDS.map((field) => {
+                    const checked = promptFields.includes(field);
+                    return (
+                      <label key={field} className="flex items-center gap-2 text-sm text-warm-700">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={isSubmitting || (checked && promptFields.length <= 1)}
+                          onChange={() => togglePromptField(field)}
+                          className="h-4 w-4 rounded border-warm-300 text-accent accent-accent"
+                        />
+                        {PROMPT_FIELD_LABELS[field]}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

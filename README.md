@@ -154,7 +154,6 @@ const result = await generateObject({
 - **Integration tests** for the ingestion RPC using Supabase's test helpers — verify upsert behavior with conflicting data, schema edge cases, and the grading file's actual structure
 - **Server-side pagination + filtering** for the results page via Supabase query params, with `@tanstack/react-virtual` for rendering large result sets
 - **Per-provider rate limiting** — separate p-limit pools with configurable limits 
-- **Prompt field selection UI** — let users choose which fields (question text, answer, metadata) are included in the judge prompt vs omitted 
 - **File attachment forwarding** — the JSON spec doesn't include file references, so there's no data to forward currently. In production, submissions would include file URLs (images, PDFs, screenshots) that annotators viewed while answering. These would be passed as multimodal content parts to providers that support it. The Vercel AI SDK supports this natively via `messages` with image/file parts — the infrastructure is ready, just needs a file storage layer and UI for managing attachments per submission.
 - **Supabase Realtime** — replace polling with WebSocket subscriptions for live progress updates
 
@@ -172,6 +171,7 @@ Beyond the core requirements:
 - **ETA estimation** — running average of elapsed time per evaluation displayed during execution.
 - **Duplicate upload detection** — warns on duplicate submission IDs without blocking ingestion.
 - **Bulk judge assignment** — modal to select judges and apply to all templates at once.
+- **Prompt field selection** — per-judge config to choose which fields (question text, answer, question type, revision) are included in the evaluation prompt. Hidden under "Advanced Settings" in the judge form.
 
 ---
 

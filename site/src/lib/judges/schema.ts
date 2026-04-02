@@ -5,6 +5,7 @@ export const createJudgeSchema = z.object({
   systemPrompt: z.string().min(1, 'System prompt is required'),
   provider: z.enum(['openai', 'anthropic', 'google']),
   model: z.string().min(1, 'Model is required'),
+  promptFields: z.array(z.enum(['questionText', 'questionType', 'answer', 'revision'])).min(1, 'At least one prompt field is required').optional(),
 });
 
 export const updateJudgeSchema = createJudgeSchema.partial();

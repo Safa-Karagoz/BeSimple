@@ -1,7 +1,7 @@
 import pLimit from 'p-limit';
 import supabase from '@lib/utils/db/client';
 import { callJudge } from '@lib/llm/callJudge';
-import { CONCURRENCY_LIMIT } from '@lib/utils/constants';
+import { CONCURRENCY_LIMIT, PROMPT_FIELDS } from '@lib/utils/constants';
 import type { EvaluationRun, Judge, LLMProvider, RunStatus } from '@lib/types';
 
 interface WorkItem {
@@ -34,6 +34,7 @@ function rowToJudge(row: Record<string, unknown>): Judge {
     provider: row.provider as LLMProvider,
     model: row.model as string,
     isActive: row.is_active as boolean,
+    promptFields: (row.prompt_fields as string[]) ?? [...PROMPT_FIELDS],
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };

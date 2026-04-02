@@ -1,5 +1,6 @@
 import supabase from '@lib/utils/db/client';
 import { toSnakeCase } from '@lib/utils/formatters';
+import { PROMPT_FIELDS } from '@lib/utils/constants';
 import { createJudgeSchema, updateJudgeSchema } from '@lib/judges/schema';
 import type { Judge, LLMProvider } from '@lib/types';
 
@@ -11,6 +12,7 @@ function rowToJudge(row: Record<string, unknown>): Judge {
     provider: row.provider as LLMProvider,
     model: row.model as string,
     isActive: row.is_active as boolean,
+    promptFields: (row.prompt_fields as string[]) ?? [...PROMPT_FIELDS],
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };

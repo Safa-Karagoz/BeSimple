@@ -4,6 +4,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { z } from 'zod';
 import { getEnvOptional } from '@lib/utils/envManager';
+import { PROMPT_FIELDS } from '@lib/utils/constants';
 import type { Judge, Verdict } from '@lib/types';
 
 const verdictSchema = z.object({
@@ -43,12 +44,14 @@ export async function callJudge(
   answer: Record<string, unknown>,
   metadata: { questionType: string; rev: number }
 ): Promise<JudgeResult> {
-  const prompt = [
-    `Question (type: ${metadata.questionType}, revision: ${metadata.rev}): ${questionText}`,
-    `Human's Answer: ${JSON.stringify(answer)}`,
-    '',
-    'Evaluate whether the human\'s answer meets the rubric criteria.',
-  ].join('\n');
+  const fields = judge.promptFields ?? [...PROMPT_FIELDS];
+  const parts: string[] = [];
+  if (fields.includes('questionText')) parts.push(`Question: ${questionText}`);
+  if (fields.includes('questionType')) parts.push(`Question Type: ${metadata.questionType}`);
+  if (fields.includes('revision')) parts.push(`Revision: ${metadata.rev}`);
+  if (fields.includes('answer')) parts.push(`Human's Answer: ${JSON.stringify(answer)}`);
+  parts.push('', 'Evaluate whether the human\'s answer meets the rubric criteria.');
+  const prompt = parts.join('\n');
 
   const result = await generateObject({
     model: getModel(judge),

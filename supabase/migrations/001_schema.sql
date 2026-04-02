@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS judges (
   provider      text        NOT NULL CHECK (provider IN ('openai', 'anthropic', 'google')),
   model         text        NOT NULL,
   is_active     boolean     NOT NULL DEFAULT true,
+  prompt_fields jsonb       NOT NULL DEFAULT '["questionText", "questionType", "answer", "revision"]',
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
 );

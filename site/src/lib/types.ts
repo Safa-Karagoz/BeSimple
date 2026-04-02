@@ -44,6 +44,7 @@ export interface Judge {
   provider: LLMProvider;
   model: string;
   isActive: boolean;
+  promptFields: string[];
   createdAt: string;
   updatedAt: string;
 }
