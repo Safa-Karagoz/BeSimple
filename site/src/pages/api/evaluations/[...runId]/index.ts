@@ -1,7 +1,8 @@
 /**
- * GET /api/evaluations/:runId — Run detail with evaluations
+ * GET /api/evaluations/:runId — Run status (for polling)
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getRunStatus } from '@lib/evaluations/runEvaluations';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const segments = req.query.runId;
@@ -13,8 +14,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     switch (req.method) {
-      case 'GET':
-        return res.status(501).json({ success: false, error: `Not implemented: GET run ${runId}` });
+      case 'GET': {
+        const run = await getRunStatus(runId);
+        return res.status(200).json({ success: true, data: run });
+      }
       default:
         return res.status(405).json({ success: false, error: 'Method not allowed' });
     }

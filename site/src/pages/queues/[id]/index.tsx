@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { useRouter } from 'next/router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import NavHeader from '@/components/shared/NavHeader';
 import QueueHeader from '@/components/queues/QueueHeader';
 import TemplateAssignments from '@/components/queues/TemplateAssignments';
+import RunProgress from '@/components/queues/RunProgress';
 import type { QueueDetail } from '@lib/queues/queueService';
-import type { JudgeAssignment } from '@lib/types';
+import type { JudgeAssignment, EvaluationRun } from '@lib/types';
 
 function useQueueDetail(id: string | undefined) {
   return useQuery({
@@ -32,6 +34,19 @@ function useAssignments(queueId: string | undefined) {
   });
 }
 
+function useStartRun(queueId: string | undefined) {
+  return useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/queues/${queueId}/runs`, {
+        method: 'POST',
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error ?? 'Failed to start run');
+      return json.data as EvaluationRun;
+    },
+  });
+}
+
 export default function QueueDetailPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -39,8 +54,19 @@ export default function QueueDetailPage() {
 
   const { data: queue, isLoading, error } = useQueueDetail(queueId);
   const { data: assignments } = useAssignments(queueId);
+  const startRun = useStartRun(queueId);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
 
   const assignmentList = Array.isArray(assignments) ? assignments : [];
+
+  function handleRun() {
+    setIsRunning(true);
+    startRun.mutate(undefined, {
+      onSuccess: (run) => setActiveRunId(run.id),
+      onError: () => setIsRunning(false),
+    });
+  }
 
   return (
     <div className="min-h-screen bg-warm-50">
@@ -61,7 +87,21 @@ export default function QueueDetailPage() {
 
         {queue && (
           <>
-            <QueueHeader queue={queue} assignmentCount={assignmentList.length} />
+            <QueueHeader
+              queue={queue}
+              assignmentCount={assignmentList.length}
+              onRun={handleRun}
+              isRunning={isRunning}
+            />
+
+            {activeRunId && (
+              <RunProgress
+                runId={activeRunId}
+                queueId={queue.id}
+                onComplete={() => setIsRunning(false)}
+              />
+            )}
+
             <section>
               <h2 className="mb-5 font-serif text-2xl text-warm-800">
                 Judge Assignments
