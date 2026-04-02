@@ -26,6 +26,7 @@ type UploadStatus = 'idle' | 'dragging' | 'parsing' | 'uploading' | 'success' | 
 export default function UploadZone() {
   const [status, setStatus] = useState<UploadStatus>('idle');
   const [feedback, setFeedback] = useState('');
+  const [warning, setWarning] = useState('');
   const upload = useUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -38,11 +39,19 @@ export default function UploadZone() {
 
     setStatus('parsing');
     setFeedback('');
+    setWarning('');
 
     try {
       const text = await file.text();
       const json = JSON.parse(text);
       const parsed = uploadPayloadSchema.parse(json);
+
+      // Check for duplicate submission IDs
+      const ids = parsed.map((s) => s.id);
+      const dupes = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+      if (dupes.length > 0) {
+        setWarning(`${dupes.length} duplicate submission ID${dupes.length !== 1 ? 's' : ''} found (${dupes.join(', ')}). The last occurrence of each will be kept.`);
+      }
 
       setStatus('uploading');
       const result = await upload.mutateAsync(parsed);
@@ -128,17 +137,29 @@ export default function UploadZone() {
         />
       </div>
 
-      {feedback && (
+      {(feedback || warning) && (
         <div
-          className={`mt-3 rounded-lg px-4 py-2.5 text-base ${
+          className={`mt-3 rounded-lg px-4 py-2.5 ${
             status === 'success'
-              ? 'bg-success-light text-success'
+              ? warning ? 'bg-warning-light' : 'bg-success-light'
               : status === 'error'
-                ? 'bg-error-light text-error'
-                : 'text-warm-500'
+                ? 'bg-error-light'
+                : ''
           }`}
         >
-          {feedback}
+          {warning && (
+            <p className="text-sm text-warning">{warning}</p>
+          )}
+          {feedback && (
+            <p className={`text-base ${
+              warning && status === 'success' ? 'mt-1 text-warm-600'
+              : status === 'success' ? 'text-success'
+              : status === 'error' ? 'text-error'
+              : 'text-warm-500'
+            }`}>
+              {feedback}
+            </p>
+          )}
         </div>
       )}
     </div>
