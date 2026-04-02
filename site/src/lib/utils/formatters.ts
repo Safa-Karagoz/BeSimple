@@ -20,6 +20,27 @@ export function toCamelCase<T extends Record<string, unknown>>(
   return result;
 }
 
+function escapeCsvCell(value: string): string {
+  if (value.includes('"') || value.includes(',') || value.includes('\n')) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+export function downloadCsv(headers: string[], rows: string[][], filename: string): void {
+  const headerLine = headers.map(escapeCsvCell).join(',');
+  const dataLines = rows.map((row) => row.map(escapeCsvCell).join(','));
+  const csv = [headerLine, ...dataLines].join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const minutes = Math.floor(diff / 60000);

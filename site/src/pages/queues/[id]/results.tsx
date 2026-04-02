@@ -9,7 +9,8 @@ import PassRateBar from '@/components/queues/PassRateBar';
 import JudgeChart from '@/components/queues/JudgeChart';
 import ResultsFilters from '@/components/queues/ResultsFilters';
 import ResultsTable from '@/components/queues/ResultsTable';
-import { relativeTime } from '@lib/utils/formatters';
+import { Download } from 'lucide-react';
+import { relativeTime, downloadCsv } from '@lib/utils/formatters';
 import type { EvaluationWithContext } from '@lib/evaluations/evaluationService';
 import type { EvaluationRun } from '@lib/types';
 import type { VerdictFilterValue } from '@/components/queues/ResultsFilters';
@@ -100,16 +101,41 @@ export default function Results() {
             <ArrowLeft size={16} />
             Back to {queueId}
           </Link>
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-center justify-between">
             <h1 className="font-serif text-3xl text-warm-900">Results</h1>
-            {evaluations && evaluations.length > 0 && run && (
-              <span className="text-sm text-warm-400">
-                {filtered.length} evaluation{filtered.length !== 1 ? 's' : ''}
-                {filtered.length !== evaluations.length && ` of ${evaluations.length}`}
-                {' · ran '}
-                {relativeTime(run.startedAt)}
-              </span>
-            )}
+            <div className="flex items-center gap-4">
+              {evaluations && evaluations.length > 0 && run && (
+                <span className="text-sm text-warm-400">
+                  {filtered.length} evaluation{filtered.length !== 1 ? 's' : ''}
+                  {filtered.length !== evaluations.length && ` of ${evaluations.length}`}
+                  {' · ran '}
+                  {relativeTime(run.startedAt)}
+                </span>
+              )}
+              {filtered.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const headers = ['Submission', 'Question', 'Answer', 'Judge', 'Verdict', 'Reasoning', 'Error', 'Created'];
+                    const rows = filtered.map((e) => [
+                      e.submissionId,
+                      e.questionText,
+                      Object.entries(e.answer).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('; '),
+                      e.judgeName,
+                      e.verdict ?? '',
+                      e.reasoning ?? '',
+                      e.error ?? '',
+                      e.createdAt,
+                    ]);
+                    downloadCsv(headers, rows, `${queueId}-results.csv`);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-warm-200 px-3 py-1.5 text-sm font-medium text-warm-600 transition-colors hover:bg-warm-100"
+                >
+                  <Download size={14} />
+                  Export CSV
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
