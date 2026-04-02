@@ -117,7 +117,15 @@ export default function TemplateAssignments({ queueId, templates, assignments }:
     return (
       <div className="space-y-4">
         {[...Array(2)].map((_, i) => (
-          <div key={i} className="h-32 animate-pulse rounded-xl bg-warm-100" />
+          <div key={i} className="rounded-xl border border-warm-200 bg-white p-5">
+            <div className="mb-1 h-5 w-48 animate-pulse rounded bg-warm-100" />
+            <div className="mb-4 h-4 w-72 animate-pulse rounded bg-warm-100" />
+            <div className="mb-2 h-3 w-24 animate-pulse rounded bg-warm-100" />
+            <div className="flex gap-2">
+              <div className="h-8 w-28 animate-pulse rounded-full bg-warm-100" />
+              <div className="h-8 w-24 animate-pulse rounded-full bg-warm-100" />
+            </div>
+          </div>
         ))}
       </div>
     );

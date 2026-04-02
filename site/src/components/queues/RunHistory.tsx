@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
@@ -46,32 +46,50 @@ export default function RunHistory({ queueId, collapsed }: RunHistoryProps) {
   const [showCount, setShowCount] = useState(PAGE_SIZE);
   const { data, isLoading } = useRuns(queueId, showCount);
   const knownIdsRef = useRef<Set<string> | null>(null);
+  const [newRunIds, setNewRunIds] = useState<Set<string>>(new Set());
 
   const runs = data?.runs ?? [];
   const total = data?.total ?? 0;
 
-  // On first data load, seed known IDs without animating
-  if (knownIdsRef.current === null && runs.length > 0) {
-    knownIdsRef.current = new Set(runs.map((r) => r.id));
-  }
+  useEffect(() => {
+    if (runs.length === 0) return;
 
-  const newRunIds = new Set<string>();
-  if (knownIdsRef.current && runs.length > 0) {
+    if (knownIdsRef.current === null) {
+      // First load — seed without animating
+      knownIdsRef.current = new Set(runs.map((r) => r.id));
+      return;
+    }
+
+    const added = new Set<string>();
     for (const run of runs) {
       if (!knownIdsRef.current.has(run.id)) {
-        newRunIds.add(run.id);
+        added.add(run.id);
       }
     }
-    setTimeout(() => {
+
+    if (added.size > 0) {
+      setNewRunIds(added);
+      // Clear animation class after it plays
+      const timer = setTimeout(() => setNewRunIds(new Set()), 400);
       knownIdsRef.current = new Set(runs.map((r) => r.id));
-    }, 0);
-  }
+      return () => clearTimeout(timer);
+    } else {
+      knownIdsRef.current = new Set(runs.map((r) => r.id));
+    }
+  }, [runs]);
 
   if (isLoading) {
     return (
-      <div className="space-y-2">
-        {[...Array(2)].map((_, i) => (
-          <div key={i} className="h-12 animate-pulse rounded-lg bg-warm-100" />
+      <div className="rounded-xl border border-warm-200 bg-white">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="flex items-center gap-3 border-t border-warm-100 px-5 py-3 first:border-0">
+            <div className="h-4 w-4 animate-pulse rounded-full bg-warm-100" />
+            <div className="h-4 w-16 animate-pulse rounded bg-warm-100" />
+            <div className="h-4 w-14 animate-pulse rounded bg-warm-100" />
+            <div className="h-4 w-24 animate-pulse rounded bg-warm-100" />
+            <div className="h-4 w-14 animate-pulse rounded bg-warm-100" />
+            <div className="ml-auto h-4 w-20 animate-pulse rounded bg-warm-100" />
+          </div>
         ))}
       </div>
     );

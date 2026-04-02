@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
+import Head from 'next/head';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
@@ -88,6 +89,7 @@ export default function Results() {
 
   return (
     <div className="min-h-screen bg-warm-50">
+      <Head><title>Results</title></Head>
       <NavHeader />
       <main className="mx-auto max-w-5xl space-y-8 px-6 py-10">
         <div>
@@ -112,10 +114,65 @@ export default function Results() {
         </div>
 
         {isLoading && (
-          <div className="space-y-4">
-            <div className="h-24 animate-pulse rounded-xl bg-warm-100" />
-            <div className="h-12 animate-pulse rounded-xl bg-warm-100" />
-            <div className="h-64 animate-pulse rounded-xl bg-warm-100" />
+          <div className="space-y-8">
+            {/* Pass rate skeleton */}
+            <div className="rounded-xl border border-warm-200 bg-white p-5">
+              <div className="mb-3 flex items-baseline justify-between">
+                <div className="flex items-baseline gap-2">
+                  <div className="h-9 w-20 animate-pulse rounded bg-warm-100" />
+                  <div className="h-5 w-16 animate-pulse rounded bg-warm-100" />
+                </div>
+                <div className="h-4 w-40 animate-pulse rounded bg-warm-100" />
+              </div>
+              <div className="h-2.5 w-full animate-pulse rounded-full bg-warm-100" />
+              <div className="mt-2.5 flex gap-5">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-1.5">
+                    <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-warm-100" />
+                    <div className="h-3 w-12 animate-pulse rounded bg-warm-100" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* Chart skeleton */}
+            <div className="rounded-xl border border-warm-200 bg-white p-5">
+              <div className="mb-4 h-3 w-28 animate-pulse rounded bg-warm-100" />
+              {[...Array(2)].map((_, i) => (
+                <div key={i} className="mb-3 flex items-center gap-4">
+                  <div className="h-4 w-28 animate-pulse rounded bg-warm-100" />
+                  <div className="h-6 flex-1 animate-pulse rounded-full bg-warm-100" />
+                </div>
+              ))}
+            </div>
+            {/* Filters skeleton */}
+            <div className="flex gap-2">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-8 w-24 animate-pulse rounded-full bg-warm-100" />
+              ))}
+            </div>
+            {/* Table skeleton */}
+            <div className="overflow-hidden rounded-xl border border-warm-200 bg-white">
+              <div className="border-b border-warm-100 px-5 py-3.5">
+                <div className="grid grid-cols-4 gap-4">
+                  {[...Array(4)].map((_, i) => (
+                    <div key={i} className="h-3 w-20 animate-pulse rounded bg-warm-100" />
+                  ))}
+                </div>
+              </div>
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="border-b border-warm-100 px-5 py-3.5 last:border-0">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <div className="h-5 w-12 animate-pulse rounded bg-warm-100" />
+                    <div className="space-y-1">
+                      <div className="h-4 w-36 animate-pulse rounded bg-warm-100" />
+                      <div className="h-3 w-48 animate-pulse rounded bg-warm-100" />
+                    </div>
+                    <div className="h-4 w-24 animate-pulse rounded bg-warm-100" />
+                    <div className="h-6 w-20 animate-pulse rounded-full bg-warm-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

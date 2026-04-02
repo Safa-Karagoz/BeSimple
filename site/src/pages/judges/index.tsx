@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import Head from 'next/head';
 import NavHeader from '@/components/shared/NavHeader';
 import JudgeForm from '@/components/judges/JudgeForm';
 import JudgeTable from '@/components/judges/JudgeTable';
@@ -16,6 +17,7 @@ export default function Judges() {
 
   return (
     <div className="min-h-screen bg-warm-50">
+      <Head><title>Judges</title></Head>
       <NavHeader />
       <main className="mx-auto max-w-5xl space-y-10 px-6 py-10">
         <section ref={formRef} className="scroll-mt-20">

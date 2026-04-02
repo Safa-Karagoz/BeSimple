@@ -43,9 +43,27 @@ export default function JudgeTable({ onEdit, onCancelEdit, editingJudgeId }: Jud
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <div className="overflow-hidden rounded-xl border border-warm-200 bg-white">
+        <div className="border-b border-warm-100 px-6 py-4">
+          <div className="grid grid-cols-5 gap-4">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="h-3 w-14 animate-pulse rounded bg-warm-100" />
+            ))}
+          </div>
+        </div>
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-14 animate-pulse rounded-xl bg-warm-100" />
+          <div key={i} className="border-b border-warm-100 px-6 py-4.5 last:border-0">
+            <div className="grid grid-cols-5 items-center gap-4">
+              <div className="h-4 w-28 animate-pulse rounded bg-warm-100" />
+              <div className="h-4 w-16 animate-pulse rounded bg-warm-100" />
+              <div className="h-4 w-20 animate-pulse rounded bg-warm-100" />
+              <div className="h-6 w-16 animate-pulse rounded-full bg-warm-100" />
+              <div className="flex justify-end gap-3">
+                <div className="h-4 w-8 animate-pulse rounded bg-warm-100" />
+                <div className="h-4 w-16 animate-pulse rounded bg-warm-100" />
+              </div>
+            </div>
+          </div>
         ))}
       </div>
     );
