@@ -1,23 +1,23 @@
-import type { Verdict } from '@lib/types';
+export type VerdictFilterValue = 'pass' | 'fail' | 'inconclusive' | 'error';
 
 interface ResultsFiltersProps {
   judges: { id: string; name: string }[];
   templates: string[];
   judgeFilter: string[];
   templateFilter: string[];
-  verdictFilter: Verdict[];
+  verdictFilter: VerdictFilterValue[];
   onJudgeFilter: (ids: string[]) => void;
   onTemplateFilter: (ids: string[]) => void;
-  onVerdictFilter: (verdicts: Verdict[]) => void;
+  onVerdictFilter: (verdicts: VerdictFilterValue[]) => void;
 }
 
 function toggleInArray<T>(arr: T[], item: T): T[] {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
 }
 
-const VERDICTS: Verdict[] = ['pass', 'fail', 'inconclusive'];
+const FILTER_OPTIONS: VerdictFilterValue[] = ['pass', 'fail', 'inconclusive', 'error'];
 
-const verdictColors: Record<Verdict, { active: string; inactive: string }> = {
+const filterColors: Record<VerdictFilterValue, { active: string; inactive: string }> = {
   pass: {
     active: 'border-success bg-success text-white',
     inactive: 'border-warm-300 text-success hover:border-success',
@@ -29,6 +29,10 @@ const verdictColors: Record<Verdict, { active: string; inactive: string }> = {
   inconclusive: {
     active: 'border-warm-400 bg-warm-400 text-white',
     inactive: 'border-warm-300 text-warm-600 hover:border-warm-400',
+  },
+  error: {
+    active: 'border-warning bg-warning text-white',
+    inactive: 'border-warm-300 text-warning hover:border-warning',
   },
 };
 
@@ -91,9 +95,9 @@ export default function ResultsFilters({
       {/* Verdict filter */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium uppercase tracking-wider text-warm-500">Verdict</span>
-        {VERDICTS.map((v) => {
+        {FILTER_OPTIONS.map((v) => {
           const active = verdictFilter.includes(v);
-          const colors = verdictColors[v];
+          const colors = filterColors[v];
           return (
             <button
               key={v}

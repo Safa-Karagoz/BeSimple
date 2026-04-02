@@ -20,6 +20,8 @@
   --color-success-light: #EBF2EB;
   --color-error: #B85C5C;
   --color-error-light: #F5EBEB;
+  --color-warning: #B8960F;
+  --color-warning-light: #FBF6E3;
 }
 
 body {

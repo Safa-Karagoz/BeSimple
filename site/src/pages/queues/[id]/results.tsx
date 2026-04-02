@@ -5,10 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import NavHeader from '@/components/shared/NavHeader';
 import PassRateBar from '@/components/queues/PassRateBar';
+import JudgeChart from '@/components/queues/JudgeChart';
 import ResultsFilters from '@/components/queues/ResultsFilters';
 import ResultsTable from '@/components/queues/ResultsTable';
+import { relativeTime } from '@lib/utils/formatters';
 import type { EvaluationWithContext } from '@lib/evaluations/evaluationService';
-import type { Verdict } from '@lib/types';
+import type { VerdictFilterValue } from '@/components/queues/ResultsFilters';
 
 function useEvaluations(queueId: string | undefined) {
   return useQuery({
@@ -32,7 +34,7 @@ export default function Results() {
 
   const [judgeFilter, setJudgeFilter] = useState<string[]>([]);
   const [templateFilter, setTemplateFilter] = useState<string[]>([]);
-  const [verdictFilter, setVerdictFilter] = useState<Verdict[]>([]);
+  const [verdictFilter, setVerdictFilter] = useState<VerdictFilterValue[]>([]);
 
   // Extract unique judges and templates for filter chips
   const { judges, templates } = useMemo(() => {
@@ -55,7 +57,11 @@ export default function Results() {
     return evaluations.filter((e) => {
       if (judgeFilter.length > 0 && !judgeFilter.includes(e.judgeId)) return false;
       if (templateFilter.length > 0 && !templateFilter.includes(e.templateId)) return false;
-      if (verdictFilter.length > 0 && (!e.verdict || !verdictFilter.includes(e.verdict))) return false;
+      if (verdictFilter.length > 0) {
+        const isError = e.error !== null;
+        if (isError && !verdictFilter.includes('error')) return false;
+        if (!isError && (!e.verdict || !verdictFilter.includes(e.verdict as VerdictFilterValue))) return false;
+      }
       return true;
     });
   }, [evaluations, judgeFilter, templateFilter, verdictFilter]);
@@ -74,10 +80,12 @@ export default function Results() {
           </Link>
           <div className="flex items-baseline justify-between">
             <h1 className="font-serif text-3xl text-warm-900">Results</h1>
-            {evaluations && (
+            {evaluations && evaluations.length > 0 && (
               <span className="text-sm text-warm-400">
                 {filtered.length} evaluation{filtered.length !== 1 ? 's' : ''}
                 {filtered.length !== evaluations.length && ` of ${evaluations.length}`}
+                {' · ran '}
+                {relativeTime(evaluations[0].createdAt)}
               </span>
             )}
           </div>
@@ -115,6 +123,8 @@ export default function Results() {
         {evaluations && evaluations.length > 0 && (
           <>
             <PassRateBar evaluations={filtered} />
+
+            <JudgeChart evaluations={filtered} />
 
             <ResultsFilters
               judges={judges}

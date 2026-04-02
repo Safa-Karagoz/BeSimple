@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { CheckCircle, XCircle, AlertCircle, AlertTriangle, ChevronRight } from 'lucide-react';
-import { relativeTime } from '@lib/utils/formatters';
+import { useState, useMemo } from 'react';
+import { CheckCircle, XCircle, AlertCircle, AlertTriangle, ArrowUpDown, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react';
 import type { EvaluationWithContext } from '@lib/evaluations/evaluationService';
 import type { Verdict } from '@lib/types';
 
@@ -8,10 +7,13 @@ interface ResultsTableProps {
   evaluations: EvaluationWithContext[];
 }
 
+type SortColumn = 'submissionId' | 'templateId' | 'judgeName' | 'verdict';
+type SortDir = 'asc' | 'desc';
+
 function VerdictBadge({ verdict, error }: { verdict: Verdict | null; error: string | null }) {
   if (error) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-error-light px-3 py-1 text-sm font-medium text-error">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-light px-3 py-1 text-sm font-medium text-warning">
         <AlertTriangle size={14} />
         Error
       </span>
@@ -36,8 +38,86 @@ function VerdictBadge({ verdict, error }: { verdict: Verdict | null; error: stri
   );
 }
 
+function AnswerPreview({ answer }: { answer: Record<string, unknown> }) {
+  return (
+    <span className="line-clamp-2 text-xs">
+      {Object.entries(answer).map(([k, v], i) => (
+        <span key={k}>
+          {i > 0 && <span className="text-warm-300"> · </span>}
+          <span className="text-warm-400">{k}: </span>
+          <span className="text-warm-600">{typeof v === 'string' ? v : JSON.stringify(v)}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function FullAnswer({ answer }: { answer: Record<string, unknown> }) {
+  return (
+    <div className="space-y-1">
+      {Object.entries(answer).map(([k, v]) => (
+        <div key={k} className="text-sm">
+          <span className="text-warm-400">{k}: </span>
+          <span className="text-warm-700">{typeof v === 'string' ? v : JSON.stringify(v)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SortIcon({ column, sortColumn, sortDir }: { column: SortColumn; sortColumn: SortColumn | null; sortDir: SortDir }) {
+  if (sortColumn !== column) return <ArrowUpDown size={12} className="text-warm-300" />;
+  return sortDir === 'asc'
+    ? <ArrowUp size={12} className="text-accent" />
+    : <ArrowDown size={12} className="text-accent" />;
+}
+
+function sortEvaluations(
+  evaluations: EvaluationWithContext[],
+  column: SortColumn | null,
+  dir: SortDir
+): EvaluationWithContext[] {
+  if (!column) return evaluations;
+
+  return [...evaluations].sort((a, b) => {
+    let aVal: string;
+    let bVal: string;
+
+    switch (column) {
+      case 'submissionId': aVal = a.submissionId; bVal = b.submissionId; break;
+      case 'templateId': aVal = a.questionText; bVal = b.questionText; break;
+      case 'judgeName': aVal = a.judgeName; bVal = b.judgeName; break;
+      case 'verdict': aVal = a.verdict ?? 'zzz'; bVal = b.verdict ?? 'zzz'; break;
+    }
+
+    const cmp = aVal.localeCompare(bVal);
+    return dir === 'asc' ? cmp : -cmp;
+  });
+}
+
 export default function ResultsTable({ evaluations }: ResultsTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
+
+  const sorted = useMemo(
+    () => sortEvaluations(evaluations, sortColumn, sortDir),
+    [evaluations, sortColumn, sortDir]
+  );
+
+  function handleSort(column: SortColumn) {
+    if (sortColumn === column) {
+      if (sortDir === 'asc') {
+        setSortDir('desc');
+      } else {
+        setSortColumn(null);
+        setSortDir('asc');
+      }
+    } else {
+      setSortColumn(column);
+      setSortDir('asc');
+    }
+  }
 
   if (evaluations.length === 0) {
     return (
@@ -50,70 +130,92 @@ export default function ResultsTable({ evaluations }: ResultsTableProps) {
     );
   }
 
+  const sortableHeaders: { key: SortColumn; label: string }[] = [
+    { key: 'submissionId', label: 'Submission' },
+    { key: 'templateId', label: 'Question & Answer' },
+    { key: 'judgeName', label: 'Judge' },
+    { key: 'verdict', label: 'Verdict' },
+  ];
+
   return (
     <div className="overflow-hidden rounded-xl border border-warm-200 bg-white">
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="border-b border-warm-100">
-            <th className="px-5 py-3.5 text-xs font-medium uppercase tracking-wider text-warm-500">Submission</th>
-            <th className="px-5 py-3.5 text-xs font-medium uppercase tracking-wider text-warm-500">Question</th>
-            <th className="px-5 py-3.5 text-xs font-medium uppercase tracking-wider text-warm-500">Judge</th>
-            <th className="px-5 py-3.5 text-xs font-medium uppercase tracking-wider text-warm-500">Verdict</th>
-            <th className="px-5 py-3.5 text-xs font-medium uppercase tracking-wider text-warm-500">Created</th>
+            {sortableHeaders.map((h) => (
+              <th
+                key={h.key}
+                onClick={() => handleSort(h.key)}
+                className="px-5 py-3.5 text-xs font-medium uppercase tracking-wider text-warm-500 transition-colors hover:text-warm-700"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  {h.label}
+                  <SortIcon column={h.key} sortColumn={sortColumn} sortDir={sortDir} />
+                </span>
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {evaluations.map((e) => {
+          {sorted.map((e) => {
             const isExpanded = expandedId === e.id;
+
             return (
               <>
                 <tr
                   key={e.id}
-                  className={`border-b border-warm-100 transition-colors last:border-0 ${isExpanded ? 'border-b-0 bg-warm-50' : 'hover:bg-warm-50'}`}
+                  onClick={() => setExpandedId(isExpanded ? null : e.id)}
+                  className={`border-b border-warm-100 transition-colors last:border-0 ${
+                    isExpanded ? 'border-b-0 bg-warm-50' : 'hover:bg-warm-50'
+                  } cursor-pointer`}
                 >
                   <td className="px-5 py-3.5">
                     <span className="rounded bg-warm-200/50 px-1.5 py-0.5 font-mono text-xs text-warm-500">
                       {e.submissionId}
                     </span>
                   </td>
-                  <td className="max-w-xs px-5 py-3.5 text-warm-700">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedId(isExpanded ? null : e.id)}
-                      className="flex items-center gap-1.5 text-left"
-                    >
+                  <td className="max-w-[350px] px-5 py-3.5">
+                    <div className="flex items-start gap-2">
                       <ChevronRight
                         size={14}
-                        className={`shrink-0 text-warm-400 transition-transform duration-300 ${isExpanded ? 'rotate-90' : ''}`}
+                        className={`mt-0.5 shrink-0 text-warm-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
                       />
-                      <span className="truncate">{e.questionText}</span>
-                    </button>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-warm-800 line-clamp-1">{e.questionText}</p>
+                        <AnswerPreview answer={e.answer} />
+                      </div>
+                    </div>
                   </td>
                   <td className="px-5 py-3.5 text-warm-600">{e.judgeName}</td>
                   <td className="px-5 py-3.5">
                     <VerdictBadge verdict={e.verdict} error={e.error} />
                   </td>
-                  <td className="px-5 py-3.5 text-warm-500">{relativeTime(e.createdAt)}</td>
                 </tr>
                 <tr key={`${e.id}-detail`} className="border-b border-warm-100 last:border-0">
-                  <td colSpan={5} className="p-0">
+                  <td colSpan={4} className="p-0">
                     <div
                       className="grid transition-[grid-template-rows] duration-300 ease-in-out"
                       style={{ gridTemplateRows: isExpanded ? '1fr' : '0fr' }}
                     >
                       <div className="overflow-hidden">
-                        <div className="bg-warm-50 px-5 pb-4 pt-0">
-                          <div className="ml-[22px] space-y-2">
+                        <div className="bg-warm-50 px-5 pb-4 pt-1">
+                          <div className="space-y-3 pl-7">
+                            <div>
+                              <p className="text-xs font-medium uppercase tracking-wider text-warm-400">Answer</p>
+                              <div className="mt-1">
+                                <FullAnswer answer={e.answer} />
+                              </div>
+                            </div>
                             {e.reasoning && (
                               <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-warm-400">Reasoning</p>
+                                <p className="text-xs font-medium uppercase tracking-wider text-warm-400">Judge&apos;s Reasoning</p>
                                 <p className="mt-1 text-sm leading-relaxed text-warm-700">{e.reasoning}</p>
                               </div>
                             )}
                             {e.error && (
                               <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-error">Error</p>
-                                <p className="mt-1 text-sm text-error">{e.error}</p>
+                                <p className="text-xs font-medium uppercase tracking-wider text-warning">Error</p>
+                                <p className="mt-1 text-sm text-warning">{e.error}</p>
                               </div>
                             )}
                           </div>
