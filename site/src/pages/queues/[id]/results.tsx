@@ -33,8 +33,8 @@ function useLatestRunId(queueId: string | undefined) {
       const res = await fetch(`/api/queues/${queueId}/runs`);
       const json = await res.json();
       if (!json.success) throw new Error(json.error);
-      const runs = json.data as EvaluationRun[];
-      return runs.length > 0 ? runs[0].id : null;
+      const page = json.data as { runs: EvaluationRun[]; total: number };
+      return page.runs.length > 0 ? page.runs[0].id : null;
     },
     enabled: !!queueId,
   });

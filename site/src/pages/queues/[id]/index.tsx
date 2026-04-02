@@ -9,6 +9,7 @@ import RunProgress from '@/components/queues/RunProgress';
 import RunHistory from '@/components/queues/RunHistory';
 import type { QueueDetail } from '@lib/queues/queueService';
 import type { JudgeAssignment, EvaluationRun } from '@lib/types';
+import type { RunWithVerdicts } from '@lib/evaluations/runEvaluations';
 
 function useQueueDetail(id: string | undefined) {
   return useQuery({
@@ -57,6 +58,17 @@ export default function QueueDetailPage() {
   const { data: queue, isLoading, error } = useQueueDetail(queueId);
   const { data: assignments } = useAssignments(queueId);
   const startRun = useStartRun(queueId);
+  const runsQuery = useQuery({
+    queryKey: ['runs', queueId, 5],
+    queryFn: async () => {
+      const res = await fetch(`/api/queues/${queueId}/runs?limit=5&offset=0`);
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      return json.data as { runs: RunWithVerdicts[]; total: number };
+    },
+    enabled: !!queueId,
+  });
+  const hasRuns = (runsQuery.data?.total ?? 0) > 0;
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [historyCollapsed, setHistoryCollapsed] = useState(false);
@@ -66,7 +78,9 @@ export default function QueueDetailPage() {
   function handleRun() {
     setIsRunning(true);
     startRun.mutate(undefined, {
-      onSuccess: (run) => setActiveRunId(run.id),
+      onSuccess: (run) => {
+        setActiveRunId(run.id);
+      },
       onError: () => setIsRunning(false),
     });
   }
@@ -93,6 +107,7 @@ export default function QueueDetailPage() {
             <QueueHeader
               queue={queue}
               assignmentCount={assignmentList.length}
+              hasRuns={hasRuns}
               onRun={handleRun}
               isRunning={isRunning}
             />

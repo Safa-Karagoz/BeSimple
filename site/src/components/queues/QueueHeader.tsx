@@ -5,11 +5,12 @@ import type { QueueDetail } from '@lib/queues/queueService';
 interface QueueHeaderProps {
   queue: QueueDetail;
   assignmentCount: number;
+  hasRuns: boolean;
   onRun: () => void;
   isRunning: boolean;
 }
 
-export default function QueueHeader({ queue, assignmentCount, onRun, isRunning }: QueueHeaderProps) {
+export default function QueueHeader({ queue, assignmentCount, hasRuns, onRun, isRunning }: QueueHeaderProps) {
   const canRun = assignmentCount > 0 && !isRunning;
 
   return (
@@ -33,12 +34,18 @@ export default function QueueHeader({ queue, assignmentCount, onRun, isRunning }
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
-            href={`/queues/${queue.id}/results`}
-            className="rounded-lg border border-warm-200 px-5 py-2.5 text-base font-medium text-warm-600 transition-colors hover:bg-warm-100"
-          >
-            View Results
-          </Link>
+          {hasRuns ? (
+            <Link
+              href={`/queues/${queue.id}/results`}
+              className="rounded-lg border border-warm-200 px-5 py-2.5 text-base font-medium text-warm-600 transition-colors hover:bg-warm-100"
+            >
+              View Latest Result
+            </Link>
+          ) : (
+            <span className="rounded-lg border border-warm-200 px-5 py-2.5 text-base font-medium text-warm-400 opacity-50">
+              View Latest Result
+            </span>
+          )}
           <button
             type="button"
             onClick={onRun}

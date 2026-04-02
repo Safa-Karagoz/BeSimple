@@ -92,8 +92,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             return res.status(201).json({ success: true, data: run });
           }
           case 'GET': {
-            const runs = await listRunsWithVerdicts(queueId);
-            return res.status(200).json({ success: true, data: runs });
+            const limit = parseInt(req.query.limit as string) || 5;
+            const offset = parseInt(req.query.offset as string) || 0;
+            const page = await listRunsWithVerdicts(queueId, limit, offset);
+            return res.status(200).json({ success: true, data: page });
           }
           default:
             return res.status(405).json({ success: false, error: 'Method not allowed' });

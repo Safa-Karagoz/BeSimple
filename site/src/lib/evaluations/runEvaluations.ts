@@ -96,8 +96,6 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
     return;
   }
 
-  let completedCount = 0;
-  let failedCount = 0;
   const limit = pLimit(CONCURRENCY_LIMIT);
 
   await Promise.all(
@@ -117,8 +115,6 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
             reasoning: result.reasoning,
             raw_response: result.rawResponse,
           });
-
-          completedCount++;
         } catch (err) {
           const errorMessage = err instanceof Error ? err.message : 'Unknown error';
           console.error(`[evaluations] Failed: question=${item.questionId} judge=${item.judge.id}`, errorMessage);
@@ -132,24 +128,49 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
             raw_response: null,
             error: errorMessage,
           });
-
-          failedCount++;
         }
 
-        // Update run counters after each evaluation
+        // Count from DB to avoid race conditions with concurrent workers
+        const { count: doneCount } = await supabase
+          .from('evaluations')
+          .select('*', { count: 'exact', head: true })
+          .eq('run_id', runId)
+          .is('error', null);
+
+        const { count: errCount } = await supabase
+          .from('evaluations')
+          .select('*', { count: 'exact', head: true })
+          .eq('run_id', runId)
+          .not('error', 'is', null);
+
         await supabase
           .from('evaluation_runs')
-          .update({ completed_count: completedCount, failed_count: failedCount })
+          .update({ completed_count: doneCount ?? 0, failed_count: errCount ?? 0 })
           .eq('id', runId);
       })
     )
   );
 
-  const allFailed = failedCount === workQueue.length;
+  // Final count from DB
+  const { count: finalDone } = await supabase
+    .from('evaluations')
+    .select('*', { count: 'exact', head: true })
+    .eq('run_id', runId)
+    .is('error', null);
+
+  const { count: finalErr } = await supabase
+    .from('evaluations')
+    .select('*', { count: 'exact', head: true })
+    .eq('run_id', runId)
+    .not('error', 'is', null);
+
+  const allFailed = (finalDone ?? 0) === 0 && (finalErr ?? 0) > 0;
   await supabase
     .from('evaluation_runs')
     .update({
       status: allFailed ? 'failed' : 'completed',
+      completed_count: finalDone ?? 0,
+      failed_count: finalErr ?? 0,
       completed_at: new Date().toISOString(),
     })
     .eq('id', runId);
@@ -189,11 +210,25 @@ export interface RunWithVerdicts extends EvaluationRun {
   errorCount: number;
 }
 
-export async function listRunsWithVerdicts(queueId: string): Promise<RunWithVerdicts[]> {
-  const runs = await listRuns(queueId);
-  if (runs.length === 0) return [];
+export interface RunsPage {
+  runs: RunWithVerdicts[];
+  total: number;
+}
 
-  const runIds = runs.slice(0, 5).map((r) => r.id);
+export async function listRunsWithVerdicts(queueId: string, limit = 5, offset = 0): Promise<RunsPage> {
+  const { data, error: rErr, count } = await supabase
+    .from('evaluation_runs')
+    .select('*', { count: 'exact' })
+    .eq('queue_id', queueId)
+    .order('started_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (rErr) throw Object.assign(new Error(rErr.message), { statusCode: 500 });
+
+  const runs = (data ?? []).map((row) => rowToRun(row as Record<string, unknown>));
+  if (runs.length === 0) return { runs: [], total: count ?? 0 };
+
+  const runIds = runs.map((r) => r.id);
 
   const { data: evaluations, error } = await supabase
     .from('evaluations')
@@ -212,14 +247,17 @@ export async function listRunsWithVerdicts(queueId: string): Promise<RunWithVerd
     verdictMap.set(e.run_id, counts);
   }
 
-  return runs.slice(0, 5).map((run) => {
-    const counts = verdictMap.get(run.id) ?? { pass: 0, fail: 0, inconclusive: 0, error: 0 };
-    return {
-      ...run,
-      passCount: counts.pass,
-      failCount: counts.fail,
-      inconclusiveCount: counts.inconclusive,
-      errorCount: counts.error,
-    };
-  });
+  return {
+    runs: runs.map((run) => {
+      const counts = verdictMap.get(run.id) ?? { pass: 0, fail: 0, inconclusive: 0, error: 0 };
+      return {
+        ...run,
+        passCount: counts.pass,
+        failCount: counts.fail,
+        inconclusiveCount: counts.inconclusive,
+        errorCount: counts.error,
+      };
+    }),
+    total: count ?? 0,
+  };
 }

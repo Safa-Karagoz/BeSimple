@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import type { EvaluationRun } from '@lib/types';
 
@@ -17,25 +17,35 @@ function useRunStatus(runId: string) {
       const res = await fetch(`/api/evaluations/${runId}`);
       const json = await res.json();
       if (!json.success) throw new Error(json.error);
-      return json.data as EvaluationRun;
+      return json.data.run as EvaluationRun;
     },
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       return status === 'running' ? 1000 : false;
     },
+    placeholderData: (prev) => prev,
   });
 }
 
 export default function RunProgress({ runId, queueId, onComplete }: RunProgressProps) {
   const { data: run } = useRunStatus(runId);
+  const queryClient = useQueryClient();
   const notifiedRef = useRef(false);
+  const prevRunIdRef = useRef(runId);
+
+  // Reset notification flag when runId changes
+  if (prevRunIdRef.current !== runId) {
+    prevRunIdRef.current = runId;
+    notifiedRef.current = false;
+  }
 
   useEffect(() => {
-    if (run && run.status !== 'running' && !notifiedRef.current && onComplete) {
+    if (run && run.status !== 'running' && !notifiedRef.current) {
       notifiedRef.current = true;
-      onComplete();
+      queryClient.invalidateQueries({ queryKey: ['runs', queueId] });
+      onComplete?.();
     }
-  }, [run, onComplete]);
+  }, [run, onComplete, queryClient, queueId]);
 
   if (!run) return null;
 
@@ -89,7 +99,7 @@ export default function RunProgress({ runId, queueId, onComplete }: RunProgressP
       {(isCompleted || isFailed) && (
         <div className="mt-4">
           <Link
-            href={`/queues/${queueId}/results`}
+            href={`/queues/${queueId}/results?runId=${runId}`}
             className="inline-flex items-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
           >
             View Results
