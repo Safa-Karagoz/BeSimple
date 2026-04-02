@@ -87,6 +87,7 @@ export default function JudgeChart({ evaluations }: JudgeChartProps) {
           />
           <Tooltip
             cursor={{ fill: '#F5F4F0' }}
+            wrapperStyle={{ zIndex: 10 }}
             content={({ active, payload }) => {
               if (!active || !payload?.length) return null;
               const entry = payload[0]?.payload as JudgeChartData | undefined;

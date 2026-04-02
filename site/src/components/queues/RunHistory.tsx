@@ -118,7 +118,7 @@ export default function RunHistory({ queueId, collapsed }: RunHistoryProps) {
           return (
             <div
               key={run.id}
-              className={`grid grid-cols-[20px_70px_70px_160px_80px_1fr] items-center gap-x-2 border-t border-warm-100 px-5 py-3 text-sm ${
+              className={`grid grid-cols-[20px_80px_70px_auto_80px_1fr] items-center gap-x-3 border-t border-warm-100 px-5 py-3 text-sm whitespace-nowrap ${
                 newRunIds.has(run.id) ? 'animate-slide-in' : ''
               }`}
             >

@@ -1,19 +1,19 @@
 /**
- * GET /api/evaluations?queueId=X — List evaluations for a queue
+ * GET /api/evaluations                — List all runs with verdicts
+ * GET /api/evaluations?queueId=X      — List runs for a specific queue
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { listEvaluations } from '@lib/evaluations/evaluationService';
+import { listRunsWithVerdicts } from '@lib/evaluations/runEvaluations';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   switch (req.method) {
     case 'GET': {
       try {
-        const queueId = req.query.queueId;
-        if (typeof queueId !== 'string') {
-          return res.status(400).json({ success: false, error: 'queueId query param is required' });
-        }
-        const evaluations = await listEvaluations(queueId);
-        return res.status(200).json({ success: true, data: evaluations });
+        const queueId = typeof req.query.queueId === 'string' ? req.query.queueId : undefined;
+        const limit = parseInt(req.query.limit as string) || 5;
+        const offset = parseInt(req.query.offset as string) || 0;
+        const page = await listRunsWithVerdicts(queueId, limit, offset);
+        return res.status(200).json({ success: true, data: page });
       } catch (error) {
         console.error('[api/evaluations] Error:', error);
         if (error instanceof Error) {

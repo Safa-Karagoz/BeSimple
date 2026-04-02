@@ -13,7 +13,7 @@ function useUpload() {
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error ?? 'Upload failed');
-      return json.data as { queues: number; submissions: number; questions: number };
+      return json.data as { queues: number; submissions: number; submissions_new: number; submissions_updated: number; questions: number; questions_new: number; questions_updated: number };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['queues'] });
@@ -48,9 +48,19 @@ export default function UploadZone() {
       const result = await upload.mutateAsync(parsed);
 
       setStatus('success');
-      setFeedback(
-        `Ingested ${result.submissions} submission${result.submissions !== 1 ? 's' : ''} across ${result.queues} queue${result.queues !== 1 ? 's' : ''} with ${result.questions} question${result.questions !== 1 ? 's' : ''}.`
-      );
+      if (result.submissions_updated > 0 && result.submissions_new === 0) {
+        setFeedback(
+          `Updated ${result.submissions_updated} existing submission${result.submissions_updated !== 1 ? 's' : ''} with ${result.questions_updated} question${result.questions_updated !== 1 ? 's' : ''}. No new data added.`
+        );
+      } else if (result.submissions_updated > 0) {
+        setFeedback(
+          `Ingested ${result.submissions_new} new and updated ${result.submissions_updated} existing submission${result.submissions_updated !== 1 ? 's' : ''} across ${result.queues} queue${result.queues !== 1 ? 's' : ''}.`
+        );
+      } else {
+        setFeedback(
+          `Ingested ${result.submissions} submission${result.submissions !== 1 ? 's' : ''} across ${result.queues} queue${result.queues !== 1 ? 's' : ''} with ${result.questions} question${result.questions !== 1 ? 's' : ''}.`
+        );
+      }
     } catch (err) {
       setStatus('error');
       if (err instanceof SyntaxError) {

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 const tabs = [
   { label: 'Queues', href: '/' },
   { label: 'Judges', href: '/judges' },
+  { label: 'Results', href: '/results' },
 ];
 
 export default function NavHeader() {

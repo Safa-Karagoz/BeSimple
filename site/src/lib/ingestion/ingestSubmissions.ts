@@ -4,7 +4,11 @@ import { uploadPayloadSchema } from '@lib/ingestion/schema';
 export interface IngestResult {
   queues: number;
   submissions: number;
+  submissions_new: number;
+  submissions_updated: number;
   questions: number;
+  questions_new: number;
+  questions_updated: number;
 }
 
 export async function ingestSubmissions(body: unknown): Promise<IngestResult> {

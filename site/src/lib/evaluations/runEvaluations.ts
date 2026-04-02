@@ -208,6 +208,7 @@ export interface RunWithVerdicts extends EvaluationRun {
   failCount: number;
   inconclusiveCount: number;
   errorCount: number;
+  queueName?: string;
 }
 
 export interface RunsPage {
@@ -215,13 +216,18 @@ export interface RunsPage {
   total: number;
 }
 
-export async function listRunsWithVerdicts(queueId: string, limit = 5, offset = 0): Promise<RunsPage> {
-  const { data, error: rErr, count } = await supabase
+export async function listRunsWithVerdicts(queueId?: string, limit = 5, offset = 0): Promise<RunsPage> {
+  let query = supabase
     .from('evaluation_runs')
     .select('*', { count: 'exact' })
-    .eq('queue_id', queueId)
     .order('started_at', { ascending: false })
     .range(offset, offset + limit - 1);
+
+  if (queueId) {
+    query = query.eq('queue_id', queueId);
+  }
+
+  const { data, error: rErr, count } = await query;
 
   if (rErr) throw Object.assign(new Error(rErr.message), { statusCode: 500 });
 
@@ -230,6 +236,7 @@ export async function listRunsWithVerdicts(queueId: string, limit = 5, offset = 
 
   const runIds = runs.map((r) => r.id);
 
+  // Fetch verdict counts
   const { data: evaluations, error } = await supabase
     .from('evaluations')
     .select('run_id, verdict, error')
@@ -247,6 +254,17 @@ export async function listRunsWithVerdicts(queueId: string, limit = 5, offset = 
     verdictMap.set(e.run_id, counts);
   }
 
+  // Fetch queue names if global query
+  let queueNameMap = new Map<string, string>();
+  if (!queueId) {
+    const queueIds = [...new Set(runs.map((r) => r.queueId))];
+    const { data: queues } = await supabase
+      .from('queues')
+      .select('id, name')
+      .in('id', queueIds);
+    queueNameMap = new Map((queues ?? []).map((q) => [q.id, q.name]));
+  }
+
   return {
     runs: runs.map((run) => {
       const counts = verdictMap.get(run.id) ?? { pass: 0, fail: 0, inconclusive: 0, error: 0 };
@@ -256,6 +274,7 @@ export async function listRunsWithVerdicts(queueId: string, limit = 5, offset = 
         failCount: counts.fail,
         inconclusiveCount: counts.inconclusive,
         errorCount: counts.error,
+        queueName: queueNameMap.get(run.queueId),
       };
     }),
     total: count ?? 0,

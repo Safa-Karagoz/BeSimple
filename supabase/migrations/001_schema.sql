@@ -109,9 +109,12 @@ DECLARE
   q_id        text;
   s_id        text;
   t_id        text;
-  sub_count   int := 0;
-  q_count     int := 0;
-  queue_ids   text[] := '{}';
+  sub_count       int := 0;
+  sub_new_count   int := 0;
+  q_count         int := 0;
+  q_new_count     int := 0;
+  queue_ids       text[] := '{}';
+  is_new          boolean;
 BEGIN
   FOR sub IN SELECT jsonb_array_elements(payload)
   LOOP
@@ -128,6 +131,9 @@ BEGIN
     VALUES (q_id, q_id)
     ON CONFLICT (id) DO NOTHING;
 
+    -- Check if submission exists
+    SELECT NOT EXISTS(SELECT 1 FROM submissions WHERE id = s_id) INTO is_new;
+
     -- Upsert submission
     INSERT INTO submissions (id, queue_id, labeling_task_id, raw_json, created_at)
     VALUES (
@@ -141,12 +147,16 @@ BEGIN
       raw_json         = EXCLUDED.raw_json,
       labeling_task_id = EXCLUDED.labeling_task_id;
     sub_count := sub_count + 1;
+    IF is_new THEN sub_new_count := sub_new_count + 1; END IF;
 
     -- Upsert questions
     FOR q IN SELECT jsonb_array_elements(sub->'questions')
     LOOP
       t_id := q->'data'->>'id';
       ans  := sub->'answers'->t_id;
+
+      -- Check if question exists
+      SELECT NOT EXISTS(SELECT 1 FROM questions WHERE submission_id = s_id AND template_id = t_id) INTO is_new;
 
       INSERT INTO questions (submission_id, queue_id, template_id, question_type, question_text, answer, rev)
       VALUES (
@@ -164,13 +174,18 @@ BEGIN
         answer        = EXCLUDED.answer,
         rev           = EXCLUDED.rev;
       q_count := q_count + 1;
+      IF is_new THEN q_new_count := q_new_count + 1; END IF;
     END LOOP;
   END LOOP;
 
   RETURN jsonb_build_object(
-    'queues',      array_length(queue_ids, 1),
-    'submissions', sub_count,
-    'questions',   q_count
+    'queues',            array_length(queue_ids, 1),
+    'submissions',       sub_count,
+    'submissions_new',   sub_new_count,
+    'submissions_updated', sub_count - sub_new_count,
+    'questions',         q_count,
+    'questions_new',     q_new_count,
+    'questions_updated', q_count - q_new_count
   );
 END;
 $$;
