@@ -60,11 +60,30 @@ export default function RunProgress({ runId, queueId, onComplete }: RunProgressP
   if (!run) return null;
 
   const processed = run.completedCount + run.failedCount;
+  const remaining = run.plannedCount - processed;
   const progress = run.plannedCount > 0 ? (processed / run.plannedCount) * 100 : 0;
   const isRunning = run.status === 'running';
   const isCompleted = run.status === 'completed';
   const isFailed = run.status === 'failed';
   const isCancelled = run.status === 'cancelled';
+
+  // ETA calculation
+  let eta = '';
+  if (isRunning && processed >= 2 && remaining > 0) {
+    const elapsedMs = Date.now() - new Date(run.startedAt).getTime();
+    const msPerEval = elapsedMs / processed;
+    const remainingMs = msPerEval * remaining;
+    const remainingSec = Math.ceil(remainingMs / 1000);
+    if (remainingSec < 60) {
+      eta = `~${remainingSec}s remaining`;
+    } else {
+      const mins = Math.floor(remainingSec / 60);
+      const secs = remainingSec % 60;
+      eta = secs > 0 ? `~${mins}m ${secs}s remaining` : `~${mins}m remaining`;
+    }
+  } else if (isRunning && processed < 2) {
+    eta = 'Calculating...';
+  }
 
   return (
     <div className="rounded-xl border border-warm-200 bg-white p-5">
@@ -107,13 +126,16 @@ export default function RunProgress({ runId, queueId, onComplete }: RunProgressP
         />
       </div>
 
-      <div className="mt-3 flex items-center gap-4 text-sm">
-        {run.completedCount > 0 && (
-          <span className="text-success">{run.completedCount} completed</span>
-        )}
-        {run.failedCount > 0 && (
-          <span className="text-error">{run.failedCount} failed</span>
-        )}
+      <div className="mt-3 flex items-center justify-between text-sm">
+        <div className="flex items-center gap-4">
+          {run.completedCount > 0 && (
+            <span className="text-success">{run.completedCount} completed</span>
+          )}
+          {run.failedCount > 0 && (
+            <span className="text-error">{run.failedCount} failed</span>
+          )}
+        </div>
+        {eta && <span className="text-warm-400">{eta}</span>}
       </div>
 
       {(isCompleted || isFailed || isCancelled) && (
