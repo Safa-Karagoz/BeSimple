@@ -1,10 +1,16 @@
 import supabase from '@lib/utils/db/client';
 
+export interface SubmissionAnswer {
+  submissionId: string;
+  answer: Record<string, unknown>;
+}
+
 export interface QuestionTemplate {
   templateId: string;
   questionText: string;
   questionType: string;
   instanceCount: number;
+  answers: SubmissionAnswer[];
 }
 
 export interface QueueDetail {
@@ -30,32 +36,43 @@ export async function getQueueDetail(queueId: string): Promise<QueueDetail> {
 
   const [subResult, questionResult] = await Promise.all([
     supabase.from('submissions').select('id').eq('queue_id', queueId),
-    supabase.from('questions').select('template_id, question_text, question_type').eq('queue_id', queueId),
+    supabase.from('questions').select('template_id, question_text, question_type, submission_id, answer').eq('queue_id', queueId),
   ]);
 
   if (subResult.error) throw Object.assign(new Error(subResult.error.message), { statusCode: 500 });
   if (questionResult.error) throw Object.assign(new Error(questionResult.error.message), { statusCode: 500 });
 
-  const templateMap = new Map<string, { questionText: string; questionType: string; count: number }>();
+  const templateMap = new Map<string, {
+    questionText: string;
+    questionType: string;
+    answers: SubmissionAnswer[];
+  }>();
+
   for (const q of questionResult.data ?? []) {
     const existing = templateMap.get(q.template_id);
+    const answer: SubmissionAnswer = {
+      submissionId: q.submission_id,
+      answer: q.answer as Record<string, unknown>,
+    };
+
     if (existing) {
-      existing.count++;
+      existing.answers.push(answer);
     } else {
       templateMap.set(q.template_id, {
         questionText: q.question_text,
         questionType: q.question_type,
-        count: 1,
+        answers: [answer],
       });
     }
   }
 
   const templates: QuestionTemplate[] = Array.from(templateMap.entries()).map(
-    ([templateId, { questionText, questionType, count }]) => ({
+    ([templateId, { questionText, questionType, answers }]) => ({
       templateId,
       questionText,
       questionType,
-      instanceCount: count,
+      instanceCount: answers.length,
+      answers,
     })
   );
 

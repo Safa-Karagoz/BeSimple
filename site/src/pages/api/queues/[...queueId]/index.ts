@@ -5,12 +5,13 @@
  * GET    /api/queues/:id/assignments    — List judge assignments
  * POST   /api/queues/:id/assignments    — Assign judge to template
  * DELETE /api/queues/:id/assignments    — Unassign judge
+ * POST   /api/queues/:id/assignments-bulk — Bulk assign/clear all
  * POST   /api/queues/:id/runs           — Trigger evaluation run
  * GET    /api/queues/:id/runs           — Run history
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getQueueDetail } from '@lib/queues/queueService';
-import { listAssignments, assignJudge, unassignJudge } from '@lib/assignments/assignmentService';
+import { listAssignments, assignJudge, unassignJudge, assignJudgesToAll, clearAllAssignments } from '@lib/assignments/assignmentService';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const segments = req.query.queueId;
@@ -53,6 +54,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             }
             await unassignJudge(queueId, tId, jId);
             return res.status(200).json({ success: true });
+          }
+          default:
+            return res.status(405).json({ success: false, error: 'Method not allowed' });
+        }
+      }
+      case 'assignments-bulk': {
+        switch (req.method) {
+          case 'POST': {
+            const { action, judgeIds } = req.body;
+            if (action === 'assign-selected') {
+              if (!Array.isArray(judgeIds) || judgeIds.length === 0) {
+                return res.status(400).json({ success: false, error: 'judgeIds array is required' });
+              }
+              const result = await assignJudgesToAll(queueId, judgeIds);
+              return res.status(200).json({ success: true, data: result });
+            }
+            if (action === 'clear-all') {
+              const result = await clearAllAssignments(queueId);
+              return res.status(200).json({ success: true, data: result });
+            }
+            return res.status(400).json({ success: false, error: 'Invalid action. Use assign-selected or clear-all' });
           }
           default:
             return res.status(405).json({ success: false, error: 'Method not allowed' });
