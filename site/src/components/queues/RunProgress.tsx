@@ -1,7 +1,7 @@
 import { useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { CheckCircle, XCircle, Loader2, Ban } from 'lucide-react';
 import type { EvaluationRun } from '@lib/types';
 
 interface RunProgressProps {
@@ -33,11 +33,21 @@ export default function RunProgress({ runId, queueId, onComplete }: RunProgressP
   const notifiedRef = useRef(false);
   const prevRunIdRef = useRef(runId);
 
-  // Reset notification flag when runId changes
   if (prevRunIdRef.current !== runId) {
     prevRunIdRef.current = runId;
     notifiedRef.current = false;
   }
+
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/evaluations/${runId}`, { method: 'PATCH' });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error ?? 'Failed to cancel');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['run', runId] });
+    },
+  });
 
   useEffect(() => {
     if (run && run.status !== 'running' && !notifiedRef.current) {
@@ -54,6 +64,7 @@ export default function RunProgress({ runId, queueId, onComplete }: RunProgressP
   const isRunning = run.status === 'running';
   const isCompleted = run.status === 'completed';
   const isFailed = run.status === 'failed';
+  const isCancelled = run.status === 'cancelled';
 
   return (
     <div className="rounded-xl border border-warm-200 bg-white p-5">
@@ -62,41 +73,50 @@ export default function RunProgress({ runId, queueId, onComplete }: RunProgressP
           {isRunning && <Loader2 size={18} className="animate-spin text-accent" />}
           {isCompleted && <CheckCircle size={18} className="text-success" />}
           {isFailed && <XCircle size={18} className="text-error" />}
+          {isCancelled && <Ban size={18} className="text-warning" />}
           <span className="font-medium text-warm-800">
             {isRunning && 'Evaluating...'}
             {isCompleted && 'Evaluation Complete'}
             {isFailed && 'Evaluation Failed'}
+            {isCancelled && 'Evaluation Cancelled'}
           </span>
         </div>
-        <span className="text-sm text-warm-500">
-          {processed} of {run.plannedCount}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-warm-500">
+            {processed} of {run.plannedCount}
+          </span>
+          {isRunning && (
+            <button
+              type="button"
+              onClick={() => cancelMutation.mutate()}
+              disabled={cancelMutation.isPending}
+              className="rounded-lg border border-warm-300 px-3 py-1 text-sm font-medium text-warm-600 transition-colors hover:bg-warm-100 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Progress bar */}
       <div className="h-2 overflow-hidden rounded-full bg-warm-100">
         <div
-          className="h-full rounded-full bg-accent transition-all duration-500 ease-out"
+          className={`h-full rounded-full transition-all duration-500 ease-out ${
+            isCancelled ? 'bg-warning' : 'bg-accent'
+          }`}
           style={{ width: `${progress}%` }}
         />
       </div>
 
-      {/* Stats */}
       <div className="mt-3 flex items-center gap-4 text-sm">
         {run.completedCount > 0 && (
-          <span className="text-success">
-            {run.completedCount} completed
-          </span>
+          <span className="text-success">{run.completedCount} completed</span>
         )}
         {run.failedCount > 0 && (
-          <span className="text-error">
-            {run.failedCount} failed
-          </span>
+          <span className="text-error">{run.failedCount} failed</span>
         )}
       </div>
 
-      {/* Actions when done */}
-      {(isCompleted || isFailed) && (
+      {(isCompleted || isFailed || isCancelled) && (
         <div className="mt-4">
           <Link
             href={`/queues/${queueId}/results?runId=${runId}`}

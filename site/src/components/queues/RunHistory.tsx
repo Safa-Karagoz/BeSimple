@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, Ban } from 'lucide-react';
 import { relativeTime } from '@lib/utils/formatters';
 import type { RunWithVerdicts } from '@lib/evaluations/runEvaluations';
 
@@ -37,6 +37,8 @@ function StatusIcon({ status }: { status: string }) {
       return <XCircle size={16} className="text-error" />;
     case 'running':
       return <Loader2 size={16} className="animate-spin text-accent" />;
+    case 'cancelled':
+      return <Ban size={16} className="text-warning" />;
     default:
       return null;
   }

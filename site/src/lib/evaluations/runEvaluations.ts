@@ -101,6 +101,15 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
   await Promise.all(
     workQueue.map((item) =>
       limit(async () => {
+        // Check if run was cancelled before starting this evaluation
+        const { data: currentRun } = await supabase
+          .from('evaluation_runs')
+          .select('status')
+          .eq('id', runId)
+          .single();
+
+        if (currentRun?.status === 'cancelled') return;
+
         try {
           const result = await callJudge(item.judge, item.questionText, item.answer, {
             questionType: item.questionType,
@@ -164,6 +173,22 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
     .eq('run_id', runId)
     .not('error', 'is', null);
 
+  // Don't overwrite if already cancelled
+  const { data: finalStatus } = await supabase
+    .from('evaluation_runs')
+    .select('status')
+    .eq('id', runId)
+    .single();
+
+  if (finalStatus?.status === 'cancelled') {
+    // Update counts but keep cancelled status
+    await supabase
+      .from('evaluation_runs')
+      .update({ completed_count: finalDone ?? 0, failed_count: finalErr ?? 0 })
+      .eq('id', runId);
+    return;
+  }
+
   const allFailed = (finalDone ?? 0) === 0 && (finalErr ?? 0) > 0;
   await supabase
     .from('evaluation_runs')
@@ -174,6 +199,23 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
       completed_at: new Date().toISOString(),
     })
     .eq('id', runId);
+}
+
+export async function cancelRun(runId: string): Promise<EvaluationRun> {
+  const { data, error } = await supabase
+    .from('evaluation_runs')
+    .update({ status: 'cancelled', completed_at: new Date().toISOString() })
+    .eq('id', runId)
+    .eq('status', 'running')
+    .select()
+    .single();
+
+  if (error) {
+    const code = error.code === 'PGRST116' ? 404 : 500;
+    throw Object.assign(new Error(code === 404 ? 'Run not found or not running' : error.message), { statusCode: code });
+  }
+
+  return rowToRun(data as Record<string, unknown>);
 }
 
 export async function getRunStatus(runId: string): Promise<EvaluationRun> {

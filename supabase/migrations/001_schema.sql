@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS judge_assignments (
 CREATE TABLE IF NOT EXISTS evaluation_runs (
   id              uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   queue_id        text        NOT NULL REFERENCES queues(id),
-  status          text        NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'completed', 'failed')),
+  status          text        NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'completed', 'failed', 'cancelled')),
   planned_count   integer     NOT NULL DEFAULT 0,
   completed_count integer     NOT NULL DEFAULT 0,
   failed_count    integer     NOT NULL DEFAULT 0,

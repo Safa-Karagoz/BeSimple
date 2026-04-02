@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -70,8 +70,19 @@ export default function QueueDetailPage() {
     enabled: !!queueId,
   });
   const hasRuns = (runsQuery.data?.total ?? 0) > 0;
+
+  // Derive active run from DB — survives page refresh
+  const runningRun = runsQuery.data?.runs.find((r) => r.status === 'running');
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+
+  // On first load, restore active run if one is running
+  useEffect(() => {
+    if (runningRun && !activeRunId) {
+      setActiveRunId(runningRun.id);
+      setIsRunning(true);
+    }
+  }, [runningRun, activeRunId]);
   const [historyCollapsed, setHistoryCollapsed] = useState(false);
 
   const assignmentList = Array.isArray(assignments) ? assignments : [];

@@ -1,7 +1,7 @@
 /* ————————— Shared Literals ————————— */
 
 export type Verdict = 'pass' | 'fail' | 'inconclusive';
-export type RunStatus = 'running' | 'completed' | 'failed';
+export type RunStatus = 'running' | 'completed' | 'failed' | 'cancelled';
 export type LLMProvider = 'openai' | 'anthropic' | 'google';
 
 /* ————————— Queues ————————— */
