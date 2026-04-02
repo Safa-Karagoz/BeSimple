@@ -28,7 +28,7 @@ function useRunStatus(runId: string) {
 }
 
 export default function RunProgress({ runId, queueId, onComplete }: RunProgressProps) {
-  const { data: run } = useRunStatus(runId);
+  const { data: run, error: pollError } = useRunStatus(runId);
   const queryClient = useQueryClient();
   const notifiedRef = useRef(false);
   const prevRunIdRef = useRef(runId);
@@ -56,6 +56,18 @@ export default function RunProgress({ runId, queueId, onComplete }: RunProgressP
       onComplete?.();
     }
   }, [run, onComplete, queryClient, queueId]);
+
+  if (pollError) {
+    return (
+      <div className="rounded-xl border border-warm-200 bg-white p-5">
+        <div className="flex items-center gap-2">
+          <XCircle size={18} className="text-error" />
+          <span className="font-medium text-warm-800">Connection lost</span>
+        </div>
+        <p className="mt-2 text-sm text-warm-500">Unable to fetch run status. The evaluation may still be running in the background.</p>
+      </div>
+    );
+  }
 
   if (!run) return null;
 

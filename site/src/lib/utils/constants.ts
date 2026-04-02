@@ -10,5 +10,5 @@ export const LLM_PROVIDERS: LLMProvider[] = ['openai', 'anthropic', 'google'];
 export const PROVIDER_MODELS: Record<LLMProvider, string[]> = {
   openai: ['gpt-4o', 'gpt-4o-mini'],
   anthropic: ['claude-sonnet-4-20250514', 'claude-haiku-4-5-20251001'],
-  google: ['gemini-1.5-pro', 'gemini-1.5-flash'],
+  google: ['gemini-2.0-flash', 'gemini-2.0-flash-lite'],
 };

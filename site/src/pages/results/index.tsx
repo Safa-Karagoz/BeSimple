@@ -7,7 +7,7 @@ import NavHeader from '@/components/shared/NavHeader';
 import { relativeTime } from '@lib/utils/formatters';
 import type { RunWithVerdicts } from '@lib/evaluations/runEvaluations';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 function useAllRuns(limit: number) {
   return useQuery({

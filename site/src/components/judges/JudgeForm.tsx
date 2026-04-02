@@ -41,7 +41,10 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
         body: JSON.stringify(body),
       });
       const json = await res.json();
-      if (!json.success) throw new Error(json.error ?? 'Failed to create judge');
+      if (!json.success) {
+        const msg = json.details?.map((i: { message: string }) => i.message).join(', ') ?? json.error ?? 'Failed to create judge';
+        throw new Error(msg);
+      }
       return json.data as Judge;
     },
     onSuccess: () => {
@@ -62,7 +65,10 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
         body: JSON.stringify(body),
       });
       const json = await res.json();
-      if (!json.success) throw new Error(json.error ?? 'Failed to update judge');
+      if (!json.success) {
+        const msg = json.details?.map((i: { message: string }) => i.message).join(', ') ?? json.error ?? 'Failed to update judge';
+        throw new Error(msg);
+      }
       return json.data as Judge;
     },
     onSuccess: () => {

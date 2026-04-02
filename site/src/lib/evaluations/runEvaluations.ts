@@ -113,7 +113,9 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
   let workQueue: WorkItem[];
   try {
     workQueue = await buildWorkQueue(queueId);
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to build work queue';
+    console.error(`[evaluations] Build work queue failed for run ${runId}:`, msg);
     await supabase.from('evaluation_runs').update({ status: 'failed', completed_at: new Date().toISOString() }).eq('id', runId);
     return;
   }
@@ -147,7 +149,7 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
             raw_response: result.rawResponse,
           });
         } catch (err) {
-          const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+          const errorMessage = err instanceof Error ? err.message : String(err);
           console.error(`[evaluations] Failed: question=${item.questionId} judge=${item.judge.id}`, errorMessage);
 
           await supabase.from('evaluations').insert({
