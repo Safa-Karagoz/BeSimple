@@ -9,6 +9,8 @@
  * GET    /api/queues/:id/runs           — Run history
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getQueueDetail } from '@lib/queues/queueService';
+import { listAssignments, assignJudge, unassignJudge } from '@lib/assignments/assignmentService';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const segments = req.query.queueId;
@@ -22,18 +24,36 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     switch (subAction) {
       case undefined: {
         switch (req.method) {
-          case 'GET':
-            return res.status(501).json({ success: false, error: `Not implemented: GET queue ${queueId}` });
+          case 'GET': {
+            const detail = await getQueueDetail(queueId);
+            return res.status(200).json({ success: true, data: detail });
+          }
           default:
             return res.status(405).json({ success: false, error: 'Method not allowed' });
         }
       }
       case 'assignments': {
         switch (req.method) {
-          case 'GET':
-          case 'POST':
-          case 'DELETE':
-            return res.status(501).json({ success: false, error: `Not implemented: ${req.method} assignments` });
+          case 'GET': {
+            const assignments = await listAssignments(queueId);
+            return res.status(200).json({ success: true, data: assignments });
+          }
+          case 'POST': {
+            const { templateId, judgeId } = req.body;
+            if (!templateId || !judgeId) {
+              return res.status(400).json({ success: false, error: 'templateId and judgeId are required' });
+            }
+            const assignment = await assignJudge(queueId, templateId, judgeId);
+            return res.status(201).json({ success: true, data: assignment });
+          }
+          case 'DELETE': {
+            const { templateId: tId, judgeId: jId } = req.body;
+            if (!tId || !jId) {
+              return res.status(400).json({ success: false, error: 'templateId and judgeId are required' });
+            }
+            await unassignJudge(queueId, tId, jId);
+            return res.status(200).json({ success: true });
+          }
           default:
             return res.status(405).json({ success: false, error: 'Method not allowed' });
         }
