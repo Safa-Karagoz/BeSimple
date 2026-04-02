@@ -27,3 +27,11 @@ body {
   background: var(--color-warm-50);
   color: var(--color-warm-800);
 }
+
+@layer base {
+  button,
+  [role="button"],
+  select {
+    cursor: pointer;
+  }
+}
