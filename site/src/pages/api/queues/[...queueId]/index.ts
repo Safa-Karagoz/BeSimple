@@ -54,7 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               return res.status(400).json({ success: false, error: 'templateId and judgeId are required' });
             }
             await unassignJudge(queueId, tId, jId);
-            return res.status(200).json({ success: true });
+            return res.status(200).json({ success: true, data: {} });
           }
           default:
             return res.status(405).json({ success: false, error: 'Method not allowed' });
@@ -107,7 +107,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     console.error('[api/queues] Error:', error);
     if (error instanceof Error) {
-      const statusCode = (error as Error & { statusCode?: number }).statusCode || 400;
+      const statusCode = (error as Error & { statusCode?: number }).statusCode ?? 500;
       return res.status(statusCode).json({ success: false, error: error.message });
     }
     return res.status(500).json({ success: false, error: 'Internal server error' });

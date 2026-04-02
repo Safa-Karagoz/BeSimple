@@ -1,8 +1,7 @@
-import type { LLMProvider, Verdict, RunStatus } from '@lib/types';
+import type { LLMProvider, Verdict } from '@lib/types';
 
 export const VERDICTS: Verdict[] = ['pass', 'fail', 'inconclusive'];
 
-export const RUN_STATUSES: RunStatus[] = ['running', 'completed', 'failed', 'cancelled'];
 
 export const CONCURRENCY_LIMIT = 5;
 

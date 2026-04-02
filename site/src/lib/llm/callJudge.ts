@@ -60,6 +60,9 @@ export async function callJudge(
   return {
     verdict: result.object.verdict as Verdict,
     reasoning: result.object.reasoning,
-    rawResponse: result as unknown as Record<string, unknown>,
+    rawResponse: {
+      finishReason: result.finishReason,
+      usage: result.usage,
+    },
   };
 }

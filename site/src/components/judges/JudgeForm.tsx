@@ -122,8 +122,9 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            disabled={isSubmitting}
             placeholder="e.g. Accuracy Checker"
-            className="w-full rounded-lg border border-warm-200 bg-white px-4 py-3 text-base text-warm-800 placeholder:text-warm-400 focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-warm-200 bg-white px-4 py-3 text-base text-warm-800 placeholder:text-warm-400 focus:border-accent focus:outline-none disabled:opacity-50"
           />
         </div>
 
@@ -135,9 +136,10 @@ export default function JudgeForm({ editingJudge, onCancel }: JudgeFormProps) {
             id="systemPrompt"
             value={systemPrompt}
             onChange={(e) => setSystemPrompt(e.target.value)}
+            disabled={isSubmitting}
             placeholder="Instructions for how the judge should evaluate annotations..."
             rows={4}
-            className="w-full resize-y rounded-lg border border-warm-200 bg-white px-4 py-3 text-base text-warm-800 placeholder:text-warm-400 focus:border-accent focus:outline-none"
+            className="w-full resize-y rounded-lg border border-warm-200 bg-white px-4 py-3 text-base text-warm-800 placeholder:text-warm-400 focus:border-accent focus:outline-none disabled:opacity-50"
           />
         </div>
 

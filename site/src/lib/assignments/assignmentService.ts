@@ -1,9 +1,14 @@
 import supabase from '@lib/utils/db/client';
-import { toCamelCase } from '@lib/utils/formatters';
 import type { JudgeAssignment } from '@lib/types';
 
 function rowToAssignment(row: Record<string, unknown>): JudgeAssignment {
-  return toCamelCase(row) as unknown as JudgeAssignment;
+  return {
+    id: row.id as string,
+    queueId: row.queue_id as string,
+    templateId: row.template_id as string,
+    judgeId: row.judge_id as string,
+    createdAt: row.created_at as string,
+  };
 }
 
 export async function listAssignments(queueId: string): Promise<JudgeAssignment[]> {

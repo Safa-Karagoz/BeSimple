@@ -33,7 +33,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     console.error('[api/evaluations] Error:', error);
     if (error instanceof Error) {
-      const statusCode = (error as Error & { statusCode?: number }).statusCode || 400;
+      const statusCode = (error as Error & { statusCode?: number }).statusCode ?? 500;
       return res.status(statusCode).json({ success: false, error: error.message });
     }
     return res.status(500).json({ success: false, error: 'Internal server error' });

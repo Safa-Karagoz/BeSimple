@@ -1,10 +1,19 @@
 import supabase from '@lib/utils/db/client';
-import { toCamelCase, toSnakeCase } from '@lib/utils/formatters';
+import { toSnakeCase } from '@lib/utils/formatters';
 import { createJudgeSchema, updateJudgeSchema } from '@lib/judges/schema';
-import type { Judge } from '@lib/types';
+import type { Judge, LLMProvider } from '@lib/types';
 
 function rowToJudge(row: Record<string, unknown>): Judge {
-  return toCamelCase(row) as unknown as Judge;
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    systemPrompt: row.system_prompt as string,
+    provider: row.provider as LLMProvider,
+    model: row.model as string,
+    isActive: row.is_active as boolean,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
 }
 
 export async function listJudges(): Promise<Judge[]> {

@@ -1,9 +1,8 @@
 import pLimit from 'p-limit';
 import supabase from '@lib/utils/db/client';
 import { callJudge } from '@lib/llm/callJudge';
-import { toCamelCase } from '@lib/utils/formatters';
 import { CONCURRENCY_LIMIT } from '@lib/utils/constants';
-import type { EvaluationRun, Judge } from '@lib/types';
+import type { EvaluationRun, Judge, LLMProvider, RunStatus } from '@lib/types';
 
 interface WorkItem {
   questionId: string;
@@ -15,7 +14,29 @@ interface WorkItem {
 }
 
 function rowToRun(row: Record<string, unknown>): EvaluationRun {
-  return toCamelCase(row) as unknown as EvaluationRun;
+  return {
+    id: row.id as string,
+    queueId: row.queue_id as string,
+    status: row.status as RunStatus,
+    plannedCount: row.planned_count as number,
+    completedCount: row.completed_count as number,
+    failedCount: row.failed_count as number,
+    startedAt: row.started_at as string,
+    completedAt: row.completed_at as string | undefined,
+  };
+}
+
+function rowToJudge(row: Record<string, unknown>): Judge {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    systemPrompt: row.system_prompt as string,
+    provider: row.provider as LLMProvider,
+    model: row.model as string,
+    isActive: row.is_active as boolean,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
 }
 
 async function buildWorkQueue(queueId: string): Promise<WorkItem[]> {
@@ -37,7 +58,7 @@ async function buildWorkQueue(queueId: string): Promise<WorkItem[]> {
   const { data: judges, error: jErr } = await supabase.from('judges').select('*').in('id', judgeIds).eq('is_active', true);
   if (jErr) throw Object.assign(new Error(jErr.message), { statusCode: 500 });
 
-  const judgeMap = new Map((judges ?? []).map((j) => [j.id, toCamelCase(j as Record<string, unknown>) as unknown as Judge]));
+  const judgeMap = new Map((judges ?? []).map((j) => [j.id, rowToJudge(j as Record<string, unknown>)]));
 
   const assignmentMap = new Map<string, string[]>();
   for (const a of assignments) {
@@ -88,6 +109,7 @@ export async function startRun(queueId: string): Promise<EvaluationRun> {
 }
 
 export async function executeRun(runId: string, queueId: string): Promise<void> {
+  try {
   let workQueue: WorkItem[];
   try {
     workQueue = await buildWorkQueue(queueId);
@@ -199,6 +221,17 @@ export async function executeRun(runId: string, queueId: string): Promise<void> 
       completed_at: new Date().toISOString(),
     })
     .eq('id', runId);
+  } catch (err) {
+    console.error('[evaluations] Run execution failed unexpectedly:', err);
+    try {
+      await supabase
+        .from('evaluation_runs')
+        .update({ status: 'failed', completed_at: new Date().toISOString() })
+        .eq('id', runId);
+    } catch {
+      // Don't throw if cleanup also fails
+    }
+  }
 }
 
 export async function cancelRun(runId: string): Promise<EvaluationRun> {
@@ -231,18 +264,6 @@ export async function getRunStatus(runId: string): Promise<EvaluationRun> {
   }
 
   return rowToRun(data as Record<string, unknown>);
-}
-
-export async function listRuns(queueId: string): Promise<EvaluationRun[]> {
-  const { data, error } = await supabase
-    .from('evaluation_runs')
-    .select('*')
-    .eq('queue_id', queueId)
-    .order('started_at', { ascending: false });
-
-  if (error) throw Object.assign(new Error(error.message), { statusCode: 500 });
-
-  return (data ?? []).map((row) => rowToRun(row as Record<string, unknown>));
 }
 
 export interface RunWithVerdicts extends EvaluationRun {

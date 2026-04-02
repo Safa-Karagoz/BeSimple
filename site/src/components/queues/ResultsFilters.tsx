@@ -1,3 +1,5 @@
+import { VERDICTS } from '@lib/utils/constants';
+
 export type VerdictFilterValue = 'pass' | 'fail' | 'inconclusive' | 'error';
 
 interface ResultsFiltersProps {
@@ -15,7 +17,7 @@ function toggleInArray<T>(arr: T[], item: T): T[] {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
 }
 
-const FILTER_OPTIONS: VerdictFilterValue[] = ['pass', 'fail', 'inconclusive', 'error'];
+const FILTER_OPTIONS: VerdictFilterValue[] = [...VERDICTS, 'error'];
 
 const filterColors: Record<VerdictFilterValue, { active: string; inactive: string }> = {
   pass: {
